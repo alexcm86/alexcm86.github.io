@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261029223700 -->
+<!DOCTYPE html><!-- v20261218100000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -334,7 +334,7 @@
   .ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;}
 
   .kpi-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding-right:2px}
-  .kpi-chips{display:flex;align-items:center;gap:4px}
+  .kpi-chips{display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap}
   .cat-chip{font-weight:600;border-radius:4px;padding:1px 5px}
   .kpi-title{font-weight:700;line-height:1.3;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kpi-nums{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -476,6 +476,25 @@
   .share-btn.download{background:var(--accent-bg);color:var(--accent);}
   .share-btn.sns{background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7);color:#fff;}
   .share-cancel{width:100%;padding:12px;border-radius:14px;border:1.5px solid var(--border);background:transparent;color:var(--sub);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;margin-top:4px;}
+  /* 잔디 히트맵 */
+  .hm-grid{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;}
+  .hm-grid>div{aspect-ratio:1/1;border-radius:3px;}
+  .st-box{flex:1;background:var(--accent-bg);border-radius:12px;padding:8px 4px;text-align:center;}
+  .st-val{font-size:18px;font-weight:800;color:var(--text);}
+  .st-lbl{font-size:10px;color:var(--sub);margin-top:1px;}
+  /* 되돌리기 토스트 */
+  #undo-toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);z-index:150;background:#1f2430;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.3);animation:slideUp .2s ease;max-width:calc(100% - 28px);white-space:nowrap;}
+  #undo-toast button{border:none;background:rgba(255,255,255,0.16);color:#ffd166;font-weight:800;font-size:13px;font-family:inherit;border-radius:9px;padding:6px 12px;cursor:pointer;}
+  /* 백업 리마인더 */
+  .backup-banner{display:flex;align-items:center;gap:8px;background:var(--accent-bg);border:1px solid var(--accent-border);border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:11px;color:var(--text);flex-shrink:0;}
+  .backup-banner span{flex:1;line-height:1.4;}
+  .backup-banner .bb-go{border:none;background:var(--accent);color:#fff;font-weight:700;font-size:11px;font-family:inherit;border-radius:8px;padding:5px 10px;cursor:pointer;flex-shrink:0;}
+  .backup-banner .bb-x{border:none;background:none;color:var(--muted2);font-size:14px;cursor:pointer;padding:2px 4px;flex-shrink:0;}
+  /* 템플릿 */
+  .tpl-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-6px 0 8px;padding-bottom:2px;}
+  .tpl-row::-webkit-scrollbar{display:none}
+  .tpl-chip{flex-shrink:0;border:1.5px solid var(--border);background:var(--accent-bg);color:var(--text);border-radius:99px;padding:5px 11px;font-size:11px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;}
+  .story-btn{width:100%;padding:12px;border-radius:14px;border:none;background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7);color:#fff;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;margin-bottom:12px;}
 </style>
 <!-- Google AdSense -->
 </head>
@@ -831,10 +850,10 @@ function getTodayQuote(){
   return QUOTES[Math.abs(day)%QUOTES.length];
 }
 function isQuoteDismissedToday(){
-  return localStorage.getItem('quoteDate')===new Date().toISOString().slice(0,10);
+  return localStorage.getItem('quoteDate')===today();
 }
 function dismissQuote(){
-  localStorage.setItem('quoteDate',new Date().toISOString().slice(0,10));
+  localStorage.setItem('quoteDate',today());
   const el=document.getElementById('quote-card');
   if(el){el.style.opacity='0';el.style.transform='translateY(-8px)';setTimeout(()=>el.remove(),300);}
 }
@@ -870,6 +889,12 @@ function load(){
     const d=JSON.parse(raw);
     goals=d.goals||[]; normalizeGoals(); cardScale=d.scale||100; lang=d.lang||'ko'; theme=d.theme||'default'; applyTheme(theme,true);
   }catch{goals=[];cardScale=100;lang='ko';theme='default';applyTheme('default',true);}
+}
+function initFirstUse(){
+  if(localStorage.getItem('firstUse')) return;
+  const ds=goals.map(g=>parseLocalDate(g.createdAt||'')).filter(d=>d&&!isNaN(d));
+  const t0=ds.length?Math.min(...ds.map(d=>d.getTime())):Date.now();
+  localStorage.setItem('firstUse',String(t0));
 }
 function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({goals,scale:cardScale,lang,theme}));}catch(e){console.warn(T[lang].saveFail,e);}}
 
@@ -909,6 +934,8 @@ function exportData(){
   a.click();
   document.body.removeChild(a);
   setTimeout(()=>URL.revokeObjectURL(url),100);
+  try{localStorage.setItem('lastBackup',String(Date.now()));localStorage.removeItem('backupSnooze');}catch(e){}
+  if(view==='list'||view==='dash') render();
 }
 function importData(e){
   const file=e.target.files[0];
@@ -918,6 +945,17 @@ function importData(e){
     try{
       const d=JSON.parse(ev.target.result);
       if(!Array.isArray(d.goals)) throw new Error('invalid');
+      const ko=lang==='ko';
+      confirmModal(ko?`현재 데이터(${goals.length}개)를 백업 파일(${d.goals.length}개)로 덮어쓸까요?`:`Replace current data (${goals.length}) with backup (${d.goals.length})?`,()=>applyImport(d),ko?'복원':'Restore','var(--accent2)');
+    }catch{
+      alert(lang==='ko'?'❌ 올바른 백업 파일이 아니에요':'❌ Invalid backup file');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+function applyImport(d){
+    try{
       goals=d.goals;
       if(d.scale!=null) cardScale=d.scale;
       if(d.lang) lang=d.lang;
@@ -928,14 +966,14 @@ function importData(e){
     }catch{
       alert(lang==='ko'?'❌ 올바른 백업 파일이 아니에요':'❌ Invalid backup file');
     }
-  };
-  reader.readAsText(file);
-  e.target.value='';
 }
 function normalizeGoals(){
   goals=(Array.isArray(goals)?goals:[]).filter(g=>g&&typeof g==='object').map(g=>{
     const logs=Array.isArray(g.logs)?g.logs.filter(l=>l&&typeof l==='object'):[];
-    return {...g,id:g.id||genId(),logs,current:Number(g.current)||0,target:Number(g.target)||0};
+    const safeId=/^[a-z0-9]+$/i.test(String(g.id||''))?String(g.id):genId();
+    const out={...g,id:safeId,logs,current:Number(g.current)||0,target:Number(g.target)||0};
+    if(out.type==='down') out.startVal=Number(out.startVal)||0;
+    return out;
   });
 }
 function applyLangUI(){
@@ -953,8 +991,203 @@ function applyLangUI(){
 function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function parseLocalDate(s){if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function pctVal(g){const c=Number(g.current)||0,t=Number(g.target)||0;return t>0?Math.round((c/t)*100):0;}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+// 기록 정렬 키 (날짜+시간)
+function logKey(l){return (l&&l.date||'')+' '+(l&&l.time||'');}
+function isDown(g){return !!g&&g.type==='down';}
+function pctVal(g){
+  const c=Number(g.current)||0,t=Number(g.target)||0;
+  if(isDown(g)){const s=Number(g.startVal)||0;if(s<=t)return 0;return Math.max(0,Math.round((s-c)/(s-t)*100));}
+  return t>0?Math.round((c/t)*100):0;
+}
+// 현재값 재계산: 누적형=합계, 감소형=가장 최근 기록값(없으면 시작값)
+function recalc(g){
+  const logs=g.logs||[];
+  if(isDown(g)){
+    if(!logs.length){g.current=Number(g.startVal)||0;return;}
+    const last=[...logs].sort((a,b)=>logKey(a).localeCompare(logKey(b))).pop();
+    g.current=Number(last.value)||0;
+  } else g.current=logs.reduce((s,l)=>s+(Number(l.value)||0),0);
+}
+function progTxt(g){return isDown(g)?`${fmt(g.startVal)}→${fmt(g.current)} / ${fmt(g.target)}`:`${fmt(g.current)} / ${fmt(g.target)}`;}
+function logValTxt(g,l){return (isDown(g)?'':'+')+fmt(l.value)+' '+esc(g.unit||'');}
+function ymd(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+
+/* ── 페이스 예측 ── */
+function paceInfo(g){
+  if(!g.deadline||isDoneGoal(g)||!(g.logs||[]).length) return null;
+  const td=parseLocalDate(_todayCache||today()), st=parseLocalDate(g.startAt||g.createdAt), dl=parseLocalDate(g.deadline);
+  if(!st||!dl||td<st||td>dl) return null;
+  const total=Math.round((dl-st)/86400000)+1, el=Math.round((td-st)/86400000)+1;
+  if(total<=0||el<3) return null; // 초반 3일은 예측 불안정
+  const proj=Math.round(pctVal(g)*total/el);
+  return {proj:Math.min(proj,999),ok:proj>=100};
+}
+function paceChip(g){
+  const pi=paceInfo(g); if(!pi) return '';
+  const ko=lang==='ko';
+  const col=pi.ok?'#059669':'#d4870a';
+  return `<span style="font-size:var(--fsXS,9px);font-weight:700;color:${col};white-space:nowrap">${pi.ok?'🚀':'🐢'} ${ko?'예상':'Proj.'} ${pi.proj}%</span>`;
+}
+
+/* ── 잔디 / 스트릭 ── */
+function logDayMap(){const m={};goals.forEach(g=>(g.logs||[]).forEach(l=>{if(l&&l.date)m[l.date]=(m[l.date]||0)+1;}));return m;}
+function streakInfo(m){
+  const td=parseLocalDate(today());
+  const d=new Date(td); const loggedToday=!!m[ymd(d)];
+  if(!loggedToday) d.setDate(d.getDate()-1);
+  let cur=0; while(m[ymd(d)]){cur++;d.setDate(d.getDate()-1);}
+  const days=Object.keys(m).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k<=ymd(td)).sort();
+  let best=0,run=0,prev=null;
+  days.forEach(k=>{const dd=parseLocalDate(k);run=(prev&&Math.round((dd-prev)/86400000)===1)?run+1:1;if(run>best)best=run;prev=dd;});
+  return {cur,best,total:days.length,loggedToday};
+}
+function renderStreak(){
+  const ko=lang==='ko', m=logDayMap(), st=streakInfo(m), WK=17;
+  const td=parseLocalDate(today()), start=new Date(td);
+  start.setDate(td.getDate()-td.getDay()-(WK-1)*7);
+  let cells='';
+  for(let i=0;i<WK*7;i++){
+    const d=new Date(start); d.setDate(start.getDate()+i);
+    if(d>td){cells+='<div></div>';continue;}
+    const n=m[ymd(d)]||0;
+    cells+=n?`<div style="background:var(--accent);opacity:${n===1?0.35:n===2?0.65:1}"></div>`:`<div style="background:var(--bar-track,#f0f0f0)"></div>`;
+  }
+  const tip=st.loggedToday?(ko?`오늘도 기록 완료! 🔥 ${st.cur}일째`:`Logged today! 🔥 Day ${st.cur}`)
+    :st.cur>0?(ko?`오늘 기록하면 ${st.cur+1}일 연속이에요`:`Log today for a ${st.cur+1}-day streak`)
+    :(ko?'오늘 첫 기록으로 연속 기록을 시작해보세요':'Log today to start a streak');
+  const box=(v,l)=>`<div class="st-box"><div class="st-val">${v}</div><div class="st-lbl">${l}</div></div>`;
+  return `<div class="section-card">
+    <div class="section-title">🔥 ${ko?'기록 잔디':'Activity'}</div>
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      ${box(st.cur+(ko?'일':'d'),ko?'현재 연속':'Current')}${box(st.best+(ko?'일':'d'),ko?'최고 연속':'Best')}${box(st.total+(ko?'일':'d'),ko?'기록한 날':'Days logged')}
+    </div>
+    <div class="hm-grid">${cells}</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--sub)">
+      <span>${tip}</span>
+      <span style="display:flex;align-items:center;gap:3px;flex-shrink:0">${ko?'적음':'Less'}
+        <i style="width:9px;height:9px;border-radius:2px;background:var(--bar-track,#f0f0f0)"></i>
+        <i style="width:9px;height:9px;border-radius:2px;background:var(--accent);opacity:.35"></i>
+        <i style="width:9px;height:9px;border-radius:2px;background:var(--accent);opacity:.65"></i>
+        <i style="width:9px;height:9px;border-radius:2px;background:var(--accent)"></i>${ko?'많음':'More'}</span>
+    </div>
+  </div>`;
+}
+
+/* ── 되돌리기 토스트 ── */
+let _undoTimer=null, _undoStack=[];
+function hideUndo(){clearTimeout(_undoTimer);_undoStack=[];document.getElementById('undo-toast')?.remove();}
+// 5초 안에 연속 삭제하면 모두 묶어서 되돌림 (최근 것부터 역순 복원)
+function showUndo(msg,restore){
+  clearTimeout(_undoTimer);
+  _undoStack.push(restore);
+  document.getElementById('undo-toast')?.remove();
+  const n=_undoStack.length;
+  const label=n>1?(lang==='ko'?`${n}개 항목 삭제됨`:`${n} items deleted`):msg;
+  const el=document.createElement('div'); el.id='undo-toast';
+  el.innerHTML=`<span style="overflow:hidden;text-overflow:ellipsis">${esc(label)}</span><button>${lang==='ko'?'되돌리기':'Undo'}</button>`;
+  el.querySelector('button').onclick=()=>{const st=_undoStack.slice();hideUndo();for(let i=st.length-1;i>=0;i--){try{st[i]();}catch(e){console.error(e);}}};
+  document.body.appendChild(el);
+  _undoTimer=setTimeout(hideUndo,5000);
+}
+
+/* ── 백업 리마인더 ── */
+function backupDueDays(){
+  if(!goals.length) return 0;
+  const now=Date.now();
+  if(now<Number(localStorage.getItem('backupSnooze')||0)) return 0;
+  const base=Number(localStorage.getItem('lastBackup')||localStorage.getItem('firstUse')||now);
+  const days=Math.floor((now-base)/86400000);
+  return days>=30?days:0;
+}
+function backupBanner(){
+  const days=backupDueDays(); if(!days) return '';
+  const ko=lang==='ko', never=!localStorage.getItem('lastBackup');
+  const msg=never?(ko?'💾 데이터는 이 기기에만 저장돼요. 백업 파일을 만들어 두세요':'💾 Data lives only on this device. Make a backup.')
+    :(ko?`💾 마지막 백업이 ${days}일 전이에요`:`💾 Last backup was ${days} days ago`);
+  return `<div class="backup-banner"><span>${msg}</span><button class="bb-go" onclick="exportData()">${ko?'백업':'Backup'}</button><button class="bb-x" onclick="snoozeBackup()">✕</button></div>`;
+}
+function snoozeBackup(){localStorage.setItem('backupSnooze',String(Date.now()+7*86400000));render();}
+
+/* ── 목표 템플릿 ── */
+const TEMPLATES=[
+  {ico:'📚',ko:'책 12권 읽기',en:'Read 12 books',cat:'학습',uk:'권',ue:'books',target:12},
+  {ico:'🏃',ko:'러닝 누적 300km',en:'Run 300 km',cat:'운동',uk:'km',ue:'km',target:300},
+  {ico:'⚖️',ko:'체중 5kg 감량',en:'Lose 5 kg',cat:'운동',uk:'kg',ue:'kg',type:'down',start:80,target:75},
+  {ico:'💰',ko:'비상금 500만원 모으기',en:'Save $5,000',cat:'재무',uk:'만원',ue:'$',target:500,targetEn:5000},
+  {ico:'🧘',ko:'명상 1,000분',en:'Meditate 1,000 min',cat:'개인',uk:'분',ue:'min',target:1000},
+  {ico:'💼',ko:'신규 미팅 50건',en:'50 client meetings',cat:'업무',uk:'건',ue:'mtgs',target:50},
+  {ico:'💳',ko:'대출 잔액 줄이기',en:'Pay down debt',cat:'재무',uk:'만원',ue:'$',type:'down',start:3000,target:0,startEn:30000},
+];
+function applyTemplate(i){
+  const tp=TEMPLATES[i]; if(!tp) return; const ko=lang==='ko';
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v;};
+  set('f-title',ko?tp.ko:tp.en); set('f-cat',tp.cat); set('f-unit',ko?tp.uk:tp.ue);
+  set('f-type',tp.type||'up'); set('f-target',(!ko&&tp.targetEn!=null)?tp.targetEn:tp.target);
+  set('f-sv',tp.type==='down'?((!ko&&tp.startEn!=null)?tp.startEn:tp.start):'');
+  onTypeChange();
+}
+function onTypeChange(){
+  const dn=document.getElementById('f-type')?.value==='down';
+  const w=document.getElementById('f-sv-wrap'); if(w) w.style.display=dn?'block':'none';
+  chkSave();
+}
+
+/* ── 인스타 스토리 카드 (1080x1920) ── */
+function _rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
+function _fit(x,s,max){s=String(s||'');if(x.measureText(s).width<=max)return s;while(s.length&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…';}
+function _loadImg(src){return new Promise(res=>{if(!src)return res(null);const im=new Image();im.crossOrigin='anonymous';const tm=setTimeout(()=>res(null),3000);im.onload=()=>{clearTimeout(tm);res(im);};im.onerror=()=>{clearTimeout(tm);res(null);};im.src=src;});}
+let _storyBusy=false;
+async function makeStoryCard(){
+  if(!goals.length||_storyBusy) return; _storyBusy=true;
+  try{
+    const ko=lang==='ko', cs=getComputedStyle(document.body), v=n=>cs.getPropertyValue(n).trim();
+    const C={bg:v('--bg')||'#ecedf8',card:v('--card')||'#fff',text:v('--text')||'#111',sub:v('--sub')||'#666',track:v('--bar-track')||'#eee',border:v('--border')||'#ddd'};
+    const hc=(v('--header-bg').match(/#[0-9a-f]{3,8}/gi))||[v('--accent2')||'#4f46e5',v('--accent3')||'#7c3aed'];
+    try{if(document.fonts&&document.fonts.ready) await document.fonts.ready;}catch(e){}
+    const avg=Math.round(goals.reduce((s,g)=>s+pctVal(g),0)/goals.length);
+    const done=goals.filter(isDoneGoal).length, st=streakInfo(logDayMap());
+    const img=await _loadImg(getHaenaemImgs()[getHaenaemStage(avg)]);
+    const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const x=cv.getContext('2d'), F=(w,sz)=>`${w} ${sz}px 'Noto Sans KR', sans-serif`;
+    x.fillStyle=C.bg; x.fillRect(0,0,W,H);
+    // 히어로
+    const gr=x.createLinearGradient(60,120,1020,880); hc.forEach((c,i)=>gr.addColorStop(hc.length>1?i/(hc.length-1):0,c));
+    _rr(x,60,120,960,760,56); x.fillStyle=gr; x.fill();
+    x.fillStyle='#fff'; x.textBaseline='alphabetic';
+    x.font=F(800,60); x.fillText(ko?'해냄':'DID IT',120,235);
+    x.globalAlpha=.8; x.font=F(500,34); x.fillText(today().replace(/-/g,'.'),120,290);
+    x.globalAlpha=.9; x.font=F(600,40); x.fillText(ko?'평균 달성률':'Average progress',120,470); x.globalAlpha=1;
+    x.font=F(800,210); x.fillText(String(avg),110,690); const nw=x.measureText(String(avg)).width;
+    x.font=F(700,80); x.fillText('%',124+nw,690);
+    x.font=F(600,38); x.fillText(_fit(x,getHaenaemMsg(avg),ko?560:880),120,800);
+    if(img){const sc=Math.min(340/img.width,340/img.height),iw=img.width*sc,ih=img.height*sc;x.drawImage(img,640+(340-iw)/2,330+(340-ih)/2,iw,ih);}
+    // 통계 3칸
+    [[goals.length+(ko?'개':''),ko?'전체 목표':'Goals'],[done+(ko?'개':''),ko?'달성':'Achieved'],['🔥'+st.cur+(ko?'일':'d'),ko?'연속 기록':'Streak']].forEach((s,i)=>{
+      const bx=60+i*330,by=920; _rr(x,bx,by,300,180,36); x.fillStyle=C.card; x.fill(); x.strokeStyle=C.border; x.lineWidth=2; x.stroke();
+      x.textAlign='center'; x.fillStyle=C.text; x.font=F(800,60); x.fillText(s[0],bx+150,by+95);
+      x.fillStyle=C.sub; x.font=F(500,30); x.fillText(s[1],bx+150,by+145); x.textAlign='left';
+    });
+    // 목표 순위
+    const topN=Math.min(5,goals.length), boxH=150+topN*92;
+    _rr(x,60,1140,960,boxH,48); x.fillStyle=C.card; x.fill(); x.strokeStyle=C.border; x.lineWidth=2; x.stroke();
+    x.fillStyle=C.text; x.font=F(800,40); x.fillText(ko?'🏆 목표 순위':'🏆 Top goals',110,1215);
+    [...goals].sort((a,b)=>pctVal(b)-pctVal(a)).slice(0,5).forEach((g,i)=>{
+      const y=1295+i*92, col=getCAT_COLOR()[g.category]||hc[0], p=pctVal(g);
+      x.fillStyle=C.text; x.font=F(700,34); x.fillText(_fit(x,g.title,660),110,y);
+      x.textAlign='right'; x.fillStyle=col; x.font=F(800,36); x.fillText(p+'%',970,y); x.textAlign='left';
+      _rr(x,110,y+20,860,14,7); x.fillStyle=C.track; x.fill();
+      if(p>0){_rr(x,110,y+20,Math.max(14,860*Math.min(100,p)/100),14,7); x.fillStyle=col; x.fill();}
+    });
+    // 푸터
+    x.textAlign='center'; x.fillStyle=C.sub; x.font=F(600,32);
+    x.fillText(ko?'해냄 · 목표관리 습관 루틴 플래너':'해냄 · Goal & habit tracker',W/2,1825);
+    x.font=F(500,28); x.fillText('@haenaem_attitude',W/2,1870); x.textAlign='left';
+    openShareSheet(cv.toDataURL('image/png'),`해냄_스토리_${today()}`,cv);
+    const pv=document.getElementById('share-preview-img'); if(pv){pv.style.objectFit='contain';pv.style.maxHeight='300px';}
+  }catch(e){console.error(e);alert(lang==='ko'?'카드 생성에 실패했어요.':'Could not create card.');}
+  finally{_storyBusy=false;}
+}
 
 function render(){
   try{
@@ -979,7 +1212,7 @@ function render(){
 
 /* ── 기록: 연도별 달성 / 미달성 ── */
 let recYear=null;
-function isDoneGoal(g){return Number(g.target)>0&&Number(g.current)>=Number(g.target);}
+function isDoneGoal(g){if(isDown(g)) return (g.logs||[]).length>0&&Number(g.current)<=Number(g.target);return Number(g.target)>0&&Number(g.current)>=Number(g.target);}
 function lastLogDate(g){
   const ds=(g.logs||[]).map(l=>l&&l.date).filter(Boolean).sort();
   return ds.length?ds[ds.length-1]:'';
@@ -997,7 +1230,7 @@ function recRow(g,done){
   const ko=lang==='ko';
   const p=pctVal(g), disp=Math.min(100,p);
   const color=getCAT_COLOR()[g.category]||'#888', bg=getCAT_BG()[g.category]||'#eee';
-  let badge='', sub=`${catDisplay(g.category)} · ${fmt(g.current)} / ${fmt(g.target)} ${esc(g.unit||'')}`;
+  let badge='', sub=`${catDisplay(g.category)} · ${progTxt(g)} ${esc(g.unit||'')}`;
   if(done){
     const ld=lastLogDate(g);
     if(ld) sub+=` · ${ko?'달성일 ':'Done '}${ld}`;
@@ -1316,7 +1549,7 @@ function scaleDown(){if(cardScale>SCALE_MIN){cardScale=Math.max(SCALE_MIN,cardSc
 
 /* ── Dashboard ── */
 function renderDash(){
-  const total=goals.length, done=goals.filter(g=>g.current>=g.target).length;
+  const total=goals.length, done=goals.filter(isDoneGoal).length;
   const avg=total?Math.round(goals.reduce((s,g)=>s+pctVal(g),0)/total):0;
   const byCat=CATS.map(c=>({cat:c,items:goals.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
   const sorted=[...goals].sort((a,b)=>pctVal(b)-pctVal(a));
@@ -1331,7 +1564,7 @@ function renderDash(){
   const haenaemSrc = getHaenaemImgs()[haenaemIdx];
   const haenaemMsg = getHaenaemMsg(avg);
   const isComplete = avg >= 100;
-  let h=`<div id="dash-main">`;
+  let h=`<div id="dash-main">`+backupBanner();
   // 오늘의 명언 카드
   if(!isQuoteDismissedToday()){
     const q=getTodayQuote();
@@ -1371,6 +1604,9 @@ function renderDash(){
   </div>`;
 
   if(!goals.length) return h+`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">${t("empty")}</div></div></div>`;
+
+  h+=`<button class="story-btn" onclick="makeStoryCard()">📸 ${lang==='ko'?'인스타 스토리 카드 만들기':'Create Instagram story card'}</button>`;
+  h+=renderStreak();
 
   // ① 전체 현황 (도넛 + 카테고리 바)
   h+=`<div class="section-card">
@@ -1471,7 +1707,7 @@ function drawDonut(){
 function renderList(){
   const used=['전체',...CATS.filter(c=>goals.some(g=>g.category===c))];
   if(!used.includes(filter)) filter='전체';
-  let h=`<div id="filter-bar">`+used.map(c=>`<button class="filter-chip${c===filter?' active':''}" onclick="setFilter('${c}')">${c==='전체'?(lang==='ko'?'전체':'All'):catDisplay(c)}</button>`).join('')+`</div>`;
+  let h=backupBanner()+`<div id="filter-bar">`+used.map(c=>`<button class="filter-chip${c===filter?' active':''}" onclick="setFilter('${c}')">${c==='전체'?(lang==='ko'?'전체':'All'):catDisplay(c)}</button>`).join('')+`</div>`;
   h+=`<div id="ctrl-bar">
     <button class="size-btn" onclick="scaleDown()">−</button>
     <span id="size-label">${cardScale}%</span>
@@ -1515,7 +1751,7 @@ function renderHistory(){
   // 연도 탭
   let h=`<div id="year-tab-bar">`;
   years.forEach(y=>{
-    h+=`<button class="year-chip${y===histYear?' active':''}" onclick="selectHistYear('${y}')">${y}년</button>`;
+    h+=`<button class="year-chip${y===histYear?' active':''}" onclick="selectHistYear('${y}')">${y}${lang==='ko'?'년':''}</button>`;
   });
   h+=`</div>`;
 
@@ -1530,7 +1766,7 @@ function renderHistory(){
 
   // 연도 요약 통계
   const total=yrGoals.length;
-  const done=yrGoals.filter(g=>g.current>=g.target).length;
+  const done=yrGoals.filter(isDoneGoal).length;
   const yrLogs=yrGoals.flatMap(g=>(g.logs||[]).filter(l=>(l.date||'').slice(0,4)===histYear));
   const totalLogs=yrLogs.length;
 
@@ -1580,7 +1816,7 @@ function renderHistory(){
   // 카테고리별 분류
   const byCat = CATS_KO.map(c=>({cat:c, items:yrGoals.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
   byCat.forEach(({cat,items})=>{
-    const catDone=items.filter(g=>g.current>=g.target).length;
+    const catDone=items.filter(isDoneGoal).length;
     const catAvg=Math.round(items.reduce((s,g)=>s+pctVal(g),0)/items.length);
     h+=`<div style="margin-bottom:14px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
@@ -1606,7 +1842,7 @@ function renderHistory(){
           </div>
           <div class="hist-goal-info">
             <div class="hist-goal-title">${esc(g.title)}</div>
-            <div class="hist-goal-sub">${fmt(g.current)} / ${fmt(g.target)} ${esc(g.unit||'')} · ${yrGoalLogs.length}${lang==='ko'?' 건 기록':' records'}</div>
+            <div class="hist-goal-sub">${progTxt(g)} ${esc(g.unit||'')} · ${yrGoalLogs.length}${lang==='ko'?' 건 기록':' records'}</div>
           </div>
           <div class="hist-goal-pct" style="color:${color}">${p}%</div>
           <div class="hist-goal-arrow" id="arr-${gid}">▶</div>
@@ -1618,14 +1854,14 @@ function renderHistory(){
           <div style="font-size:10px;color:var(--sub);margin-bottom:8px">
             ${g.deadline?(lang==='ko'?'마감: ':'Due: ')+g.deadline+' · ':''}
             ${lang==='ko'?'생성: ':'Created: '}${g.createdAt||'-'} · 
-            ${g.current>=g.target?'✅ '+(lang==='ko'?'달성완료':'Achieved'):(lang==='ko'?'진행중':'In Progress')}
+            ${isDoneGoal(g)?'✅ '+(lang==='ko'?'달성완료':'Achieved'):(lang==='ko'?'진행중':'In Progress')}
           </div>
           ${yrGoalLogs.length===0
             ? `<div style="font-size:12px;color:var(--mute);padding:8px 0">${t('noYearLog')}</div>`
-            : [...yrGoalLogs].reverse().map(l=>`
+            : [...yrGoalLogs].sort((a,b)=>logKey(b).localeCompare(logKey(a))).map(l=>`
               <div class="hist-log-row">
-                <div class="hist-log-date">${l.date}${l.time?'<br><span style="font-size:10px;color:var(--mute)">'+l.time+'</span>':''}</div>
-                <div class="hist-log-val" style="background:${bg};color:${color}">+${fmt(l.value)} ${esc(g.unit||'')}</div>
+                <div class="hist-log-date">${esc(l.date)}${l.time?'<br><span style="font-size:10px;color:var(--mute)">'+esc(l.time)+'</span>':''}</div>
+                <div class="hist-log-val" style="background:${bg};color:${color}">${logValTxt(g,l)}</div>
                 ${l.note?`<div class="hist-log-note">${esc(l.note)}</div>`:''}
               </div>`).join('')
           }
@@ -1662,10 +1898,10 @@ function renderCard(g){
   const todayStr=_todayCache||today();
   // 시작일이 미래면 "N일 후 시작" 표시
   if(g.startAt && todayStr && g.startAt > todayStr){
-    const startDiff=Math.ceil((parseLocalDate(g.startAt)-new Date())/86400000);
-    dday=`<span style="font-size:var(--fsXS,9px);color:var(--accent2)">D-${startDiff} 시작</span>`;
+    const startDiff=Math.round((parseLocalDate(g.startAt)-parseLocalDate(todayStr))/86400000);
+    dday=`<span style="font-size:var(--fsXS,9px);color:var(--accent2)">${lang==='ko'?`D-${startDiff} 시작`:`Starts in ${startDiff}d`}</span>`;
   } else if(g.deadline){
-    const diff=Math.ceil((parseLocalDate(g.deadline)-parseLocalDate(todayStr))/86400000);
+    const diff=Math.round((parseLocalDate(g.deadline)-parseLocalDate(todayStr))/86400000);
     const col=diff<7?'#dc2626':'var(--muted2)';
     dday=`<span style="font-size:var(--fsXS,9px);color:${col}">${diff>0?'D-'+diff:diff===0?(lang==='ko'?'오늘':'Today'):'D+'+Math.abs(diff)}</span>`;
   }
@@ -1688,18 +1924,18 @@ function renderCard(g){
       </div>
       <div class="kpi-body">
         <div class="kpi-chips">
-          <span class="cat-chip" style="background:${bg};color:${color};font-size:var(--fsXS,9px)">${catDisplay(g.category)}</span>${dday}
+          <span class="cat-chip" style="background:${bg};color:${color};font-size:var(--fsXS,9px)">${catDisplay(g.category)}</span>${dday}${paceChip(g)}
         </div>
         <div class="kpi-title" style="font-size:var(--fs,13px)">${esc(g.title)}</div>
-        <div class="kpi-nums" style="font-size:var(--fsS,11px)">${fmt(g.current)} / ${fmt(g.target)} ${esc(g.unit||"")}${(()=>{
+        <div class="kpi-nums" style="font-size:var(--fsS,11px)">${progTxt(g)} ${esc(g.unit||"")}${(()=>{
           if(p>=100) return '';
-          const remaining=Number(g.target)-Number(g.current);
+          const remaining=isDown(g)?Number(g.current)-Number(g.target):Number(g.target)-Number(g.current);
           if(remaining<=0) return '';
           const now=parseLocalDate(todayStr);
           let daysLeft=0, isDaily=false;
           if(g.deadline){
             const dl=parseLocalDate(g.deadline);
-            daysLeft=Math.ceil((dl-now)/86400000);
+            daysLeft=Math.round((dl-now)/86400000)+1; // 마감일 당일 포함
             isDaily=true;
           } else {
             const eom=new Date(now.getFullYear(),now.getMonth()+1,0);
@@ -1712,10 +1948,11 @@ function renderCard(g){
           const perDayRounded=perDay<1?Math.ceil(perDay*10)/10:Math.ceil(perDay);
           // 천단위 콤마 포맷 (fmt 함수 재사용)
           const perDayFmt=perDay<1?String(perDayRounded):fmt(perDayRounded);
-          const unit=esc(g.unit||'회');
+          const unit=esc(g.unit||(lang==='ko'?'회':''));
+          const ar=isDown(g)?'↓':'';
           const hint=lang==='ko'
-            ? (isDaily?`하루 ${perDayFmt}${unit} 필요`:`월 ${perDayFmt}${unit} 필요`)
-            : (isDaily?`${perDayFmt}${unit}/day needed`:`${perDayFmt}${unit} needed this month`);
+            ? (isDaily?`하루 ${ar}${perDayFmt}${unit} 필요`:`월 ${ar}${perDayFmt}${unit} 필요`)
+            : (isDaily?`${ar}${perDayFmt}${unit}/day needed`:`${ar}${perDayFmt}${unit} needed this month`);
           return ` <span style="color:${color};font-weight:700;font-size:var(--fsXS,9px);opacity:0.85">(${hint})</span>`;
         })()}</div>
         <div class="kpi-bar-wrap"><div class="kpi-bar-fill" style="width:${dispPct}%;background:${color}"></div></div>
@@ -1772,10 +2009,21 @@ function initDrag(){
 }
 
 /* ── CRUD ── */
-function delGoal(id){confirmModal(lang==='ko'?'KPI를 삭제할까요?':'Delete this KPI?',()=>{goals=goals.filter(g=>g.id!==id);save();render();});}
+function delGoal(id){
+  const idx=goals.findIndex(g=>g.id===id); if(idx===-1) return;
+  const removed=goals[idx];
+  goals.splice(idx,1); save(); render();
+  showUndo(lang==='ko'?`'${removed.title}' 삭제됨`:`Deleted '${removed.title}'`,()=>{
+    if(!goals.some(g=>g.id===removed.id)) goals.splice(Math.min(idx,goals.length),0,removed);
+    save(); render();
+  });
+}
 
 function openAddModal(){
+  const ko=lang==='ko';
   showModal(`<div class="modal-title">${t("addTitle")}</div>
+    <div style="font-size:11px;font-weight:600;color:var(--sub);margin:-8px 0 8px">${ko?'⚡ 빠른 템플릿':'⚡ Quick templates'}</div>
+    <div class="tpl-row">${TEMPLATES.map((tp,i)=>`<button class="tpl-chip" onclick="applyTemplate(${i})">${tp.ico} ${esc(ko?tp.ko:tp.en)}</button>`).join('')}</div>
     <label>${t("nameLbl")}</label>
     <input id="f-title" placeholder="${t('namePh')}" oninput="chkSave()">
     <div class="row2">
@@ -1786,9 +2034,14 @@ function openAddModal(){
       <div><label>${t("startLbl")}</label><input id="f-start" type="date"></div>
       <div><label>${t("deadlineLbl")}</label><input id="f-deadline" type="date"></div>
     </div>
+    <label>${ko?'목표 유형':'Goal type'}</label>
+    <select id="f-type" onchange="onTypeChange()">
+      <option value="up">${ko?'누적형 ↑ (쌓기: 독서·거리·저축)':'Accumulate ↑ (books, km, savings)'}</option>
+      <option value="down">${ko?'감소형 ↓ (줄이기: 체중·부채)':'Reduce ↓ (weight, debt)'}</option>
+    </select>
     <div class="row2">
+      <div id="f-sv-wrap" style="display:none"><label>${ko?'시작 수치 *':'Start value *'}</label><input id="f-sv" type="number" step="any" inputmode="decimal" placeholder="80" oninput="chkSave()"></div>
       <div><label>${t("targetLbl")}</label><input id="f-target" type="number" step="any" inputmode="decimal" placeholder="100" oninput="chkSave()"></div>
-      <div></div>
     </div>
     <label>${t("noteLbl")}</label><textarea id="f-note" placeholder="${t('notePh')}"></textarea>
     <div class="modal-actions">
@@ -1800,10 +2053,15 @@ function chkSave(){
   const titleVal=document.getElementById('f-title')?.value.trim();
   const n=document.getElementById('f-target')?.value;
   const b=document.getElementById('btn-save');
-  if(b) b.disabled=!(titleVal&&Number(n)>0);
+  const dn=document.getElementById('f-type')?.value==='down';
+  const sv=document.getElementById('f-sv')?.value;
+  const ok=dn?(n!==''&&n!=null&&sv!==''&&sv!=null&&Number(n)>=0&&Number(sv)>Number(n)):Number(n)>0;
+  if(b) b.disabled=!(titleVal&&ok);
 }
 function saveAdd(){
-  goals.unshift({id:genId(),
+  const type=document.getElementById('f-type')?.value==='down'?'down':'up';
+  const sv=Number(document.getElementById('f-sv')?.value);
+  goals.unshift({id:genId(),type,...(type==='down'?{startVal:sv}:{}),
     title:document.getElementById('f-title').value.trim(),
     category:document.getElementById('f-cat').value,
     unit:document.getElementById('f-unit').value.trim(),
@@ -1811,7 +2069,7 @@ function saveAdd(){
     deadline:document.getElementById('f-deadline').value,
     note:document.getElementById('f-note').value.trim(),
     startAt:document.getElementById('f-start').value||today(),
-    current:0,logs:[],createdAt:today()
+    current:type==='down'?sv:0,logs:[],createdAt:today()
   });
   save();closeModal();render();
 }
@@ -1831,7 +2089,7 @@ function openEdit(id){
     </div>
     <div class="row2">
       <div><label>${t('startLbl')}</label><input id="f-start" type="date" value="${g.startAt||''}"></div>
-      <div></div>
+      ${isDown(g)?`<div><label>${lang==='ko'?'시작 수치 (감소형)':'Start value (reduce)'}</label><input id="f-sv" type="number" step="any" inputmode="decimal" value="${esc(g.startVal)}"></div>`:'<div></div>'}
     </div>
     <label>${t('noteLbl')}</label><textarea id="f-note">${esc(g.note||"")}</textarea>
     <div class="modal-actions">
@@ -1844,7 +2102,9 @@ function saveEdit(id){
   if(i===-1) return;
   const newTitle=document.getElementById('f-title').value.trim();
   const newTarget=Number(document.getElementById('f-target').value);
-  if(!newTitle||newTarget<=0){alert(lang==='ko'?'목표 이름과 수치를 확인하세요':'Check goal name and target value');return;}
+  const dn=isDown(goals[i]); const svEl=document.getElementById('f-sv');
+  const newSv=svEl?Number(svEl.value):Number(goals[i].startVal);
+  if(!newTitle||isNaN(newTarget)||(dn?(newTarget<0||!(newSv>newTarget)):newTarget<=0)){alert(lang==='ko'?(dn?'목표 이름과 수치를 확인하세요 (시작 수치 > 목표)':'목표 이름과 수치를 확인하세요'):'Check goal name and values');return;}
   goals[i]={...goals[i],
     title:newTitle,
     category:document.getElementById('f-cat').value,
@@ -1852,22 +2112,26 @@ function saveEdit(id){
     target:newTarget,
     deadline:document.getElementById('f-deadline').value,
     startAt:document.getElementById('f-start').value||goals[i].startAt||today(),
-    note:document.getElementById('f-note').value.trim()
+    note:document.getElementById('f-note').value.trim(),
+    ...(dn?{startVal:newSv}:{})
   };
+  if(dn) recalc(goals[i]);
   save();closeModal();render();
 }
 function openLog(id){
   const g=goals.find(x=>x.id===id);
   if(!g) return;
+  const dn=isDown(g), ko=lang==='ko';
   showModal(`<div class="modal-title">${t("logTitle")}</div>
     <div style="font-size:13px;color:var(--sub);margin-bottom:12px">
       <b>${esc(g.title)}</b><br>
-      ${lang==='ko'?'현재':'Current'} <b>${fmt(g.current)}</b> / ${lang==='ko'?'목표':'Target'} <b>${fmt(g.target)} ${esc(g.unit)}</b>
+      ${dn?`${ko?'시작':'Start'} <b>${fmt(g.startVal)}</b> → ${ko?'현재':'Now'} <b>${fmt(g.current)}</b> / ${ko?'목표':'Target'} <b>${fmt(g.target)} ${esc(g.unit)}</b>`
+        :`${ko?'현재':'Current'} <b>${fmt(g.current)}</b> / ${ko?'목표':'Target'} <b>${fmt(g.target)} ${esc(g.unit)}</b>`}
     </div>
     <label>${t('logDate')}</label>
     <input id="l-date" type="date" value="${today()}" style="margin-bottom:4px">
-    <label>${t("logLbl")}</label>
-    <input id="l-val" type="number" step="any" inputmode="decimal" placeholder="${t('logPh')}" oninput="chkLog()">
+    <label>${dn?(ko?'오늘의 현재 수치 (예: 측정 체중)':'Current value today'):t("logLbl")}</label>
+    <input id="l-val" type="number" step="any" inputmode="decimal" placeholder="${dn?fmt(g.current):t('logPh')}" oninput="chkLog()">
     <label>${t("noteLbl")}</label>
     <input id="l-note" placeholder="${t('logNote')}">
     <div class="modal-actions">
@@ -1881,7 +2145,8 @@ function saveLog(id){
   const valEl=document.getElementById('l-val');
   if(!valEl) return;
   const val=parseFloat(valEl.value);
-  if(!val||isNaN(val)||val<=0){alert(lang==='ko'?'0보다 큰 값을 입력하세요':'Please enter a value greater than 0');return;}
+  const _g=goals.find(x=>x.id===id); const _dn=isDown(_g);
+  if(isNaN(val)||(_dn?val<0:val<=0)){alert(lang==='ko'?(_dn?'0 이상 값을 입력하세요':'0보다 큰 값을 입력하세요'):(_dn?'Enter a value of 0 or more':'Please enter a value greater than 0'));return;}
   const note=document.getElementById('l-note').value.trim();
   const i=goals.findIndex(x=>x.id===id);
   if(i===-1) return;
@@ -1889,7 +2154,7 @@ function saveLog(id){
   const nowT=new Date();
   const logTime=String(nowT.getHours()).padStart(2,'0')+':'+String(nowT.getMinutes()).padStart(2,'0')+':'+String(nowT.getSeconds()).padStart(2,'0');
   goals[i].logs.push({date:logDate,time:logTime,value:val,note});
-  goals[i].current=goals[i].logs.reduce((s,l)=>s+l.value,0);
+  recalc(goals[i]);
   save();closeModal();render();
 }
 function editLog(gid,idx){
@@ -1898,6 +2163,8 @@ function editLog(gid,idx){
   const l=g.logs[idx];
   showModal(`<div class="modal-title">${lang==='ko'?'기록 수정':'Edit Record'}</div>
     <div style="font-size:12px;color:var(--sub);margin-bottom:14px">${esc(g.title)} · ${l.date}${l.time?' '+l.time:''}</div>
+    <label style="font-size:12px;color:var(--sub);display:block;margin-bottom:4px">${t('logDate')}</label>
+    <input id="eld" type="date" value="${esc(l.date||'')}" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:14px;margin-bottom:10px;box-sizing:border-box;background:var(--input-bg);color:var(--text)">
     <label style="font-size:12px;color:var(--sub);display:block;margin-bottom:4px">${lang==='ko'?'값':'Value'} (${esc(g.unit)})</label>
     <input id="elv" type="number" step="any" inputmode="decimal" value="${l.value}" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:15px;margin-bottom:10px;box-sizing:border-box;background:var(--input-bg);color:var(--text)">
     <label style="font-size:12px;color:var(--sub);display:block;margin-bottom:4px">${lang==='ko'?'메모':'Note'}</label>
@@ -1908,9 +2175,10 @@ function editLog(gid,idx){
   document.getElementById('elSave').onclick=function(){
     const v=parseFloat(document.getElementById('elv').value);
     const n=document.getElementById('eln').value.trim();
-    if(isNaN(v)||v<=0){alert(lang==='ko'?'올바른 값을 입력하세요':'Please enter a valid value');return;}
-    g.logs[idx]={date:g.logs[idx].date,value:v,note:n};
-    g.current=g.logs.reduce((s,l)=>s+l.value,0);
+    if(isNaN(v)||(isDown(g)?v<0:v<=0)){alert(lang==='ko'?'올바른 값을 입력하세요':'Please enter a valid value');return;}
+    const nd=document.getElementById('eld').value||g.logs[idx].date;
+    g.logs[idx]={...g.logs[idx],date:nd,value:v,note:n};
+    recalc(g);
     save();render();closeModal();
     setTimeout(function(){openHist(gid);},150);
   };
@@ -1919,20 +2187,22 @@ function editLog(gid,idx){
   };
 }
 function delLog(gid,idx){
-  confirmModal(lang==='ko'?'이 기록을 삭제할까요?':'Delete this record?',()=>{
-    const g=goals.find(x=>x.id===gid);
-    if(!g) return;
-    g.logs.splice(idx,1);
-    g.current=g.logs.reduce((s,l)=>s+l.value,0);
-    save();render();closeModal();
-    setTimeout(function(){openHist(gid);},150);
+  const g=goals.find(x=>x.id===gid);
+  if(!g||!g.logs[idx]) return;
+  const removed=g.logs.splice(idx,1)[0];
+  recalc(g); save(); render(); closeModal();
+  setTimeout(function(){openHist(gid);},150);
+  showUndo(lang==='ko'?'기록 삭제됨':'Record deleted',()=>{
+    const g2=goals.find(x=>x.id===gid); if(!g2) return;
+    g2.logs.splice(Math.min(idx,g2.logs.length),0,removed); recalc(g2); save(); render();
+    if(document.getElementById('modal-ov')) openHist(gid);
   });
 }
 function openHist(id){
   const g=goals.find(x=>x.id===id);
   if(!g) return;
   const color=getCAT_COLOR()[g.category],bg=getCAT_BG()[g.category];
-  const logsCopy=[...g.logs].map(function(l,i){return {l:l,i:i};}).reverse();
+  const logsCopy=[...g.logs].map(function(l,i){return {l:l,i:i};}).sort(function(a,b){return logKey(b.l).localeCompare(logKey(a.l))||b.i-a.i;});
   let rows='';
   if(logsCopy.length===0){
     rows='<div style="text-align:center;padding:28px 0;color:var(--muted2);font-size:13px">'+t('noLog')+'</div>';
@@ -1941,8 +2211,8 @@ function openHist(id){
       const l=item.l, i=item.i;
       rows+='<div style="padding:8px 0;border-bottom:1px solid var(--row-divider)">'
         +'<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">'
-        +'<span style="font-size:11px;color:var(--muted2);flex-shrink:0">'+l.date+(l.time?' <span style="font-size:10px">'+l.time+'</span>':'')+'</span>'
-        +'<span class="hist-val" style="background:'+bg+';color:'+color+'">+'+fmt(l.value)+' '+esc(g.unit)+'</span>'
+        +'<span style="font-size:11px;color:var(--muted2);flex-shrink:0">'+esc(l.date)+(l.time?' <span style="font-size:10px">'+esc(l.time)+'</span>':'')+'</span>'
+        +'<span class="hist-val" style="background:'+bg+';color:'+color+'">'+logValTxt(g,l)+'</span>'
         +(l.note?'<span style="font-size:11px;color:var(--sub)">'+esc(l.note)+'</span>':'')
         +'</div>'
         +'<div style="display:flex;gap:6px">'
@@ -1972,7 +2242,7 @@ function openHist(id){
     });
   },0);
 }
-function confirmModal(msg, onConfirm){
+function confirmModal(msg, onConfirm, okLabel, okColor){
   closeModal();
   const ov=document.createElement('div');
   ov.className='overlay';
@@ -1981,7 +2251,7 @@ function confirmModal(msg, onConfirm){
     <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px">${msg}</div>
     <div class="modal-actions" style="margin-top:16px">
       <button class="btn-cancel" onclick="closeModal()" style="flex:1">${lang==='ko'?'취소':'Cancel'}</button>
-      <button class="btn-save" id="confirm-ok" style="flex:1;background:var(--red)">${lang==='ko'?'삭제':'Delete'}</button>
+      <button class="btn-save" id="confirm-ok" style="flex:1;background:${okColor||'var(--red)'}">${okLabel||(lang==='ko'?'삭제':'Delete')}</button>
     </div>
   </div>`;
   ov.addEventListener('click',e=>{if(e.target===ov)closeModal();});
@@ -2001,7 +2271,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261029223700').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261218100000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
@@ -2019,6 +2289,7 @@ if('serviceWorker' in navigator){
 }
 
 load();
+try{initFirstUse();}catch(e){}
 const _tl=T[lang];
 const _tli=document.getElementById('tab-list');
 const _tdi=document.getElementById('tab-dash');
