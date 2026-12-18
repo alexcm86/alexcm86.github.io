@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261218100000 -->
+<!DOCTYPE html><!-- v20261218183000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -476,12 +476,12 @@
   .share-btn.download{background:var(--accent-bg);color:var(--accent);}
   .share-btn.sns{background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7);color:#fff;}
   .share-cancel{width:100%;padding:12px;border-radius:14px;border:1.5px solid var(--border);background:transparent;color:var(--sub);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;margin-top:4px;}
-  /* 잔디 히트맵 */
-  .hm-grid{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;}
-  .hm-grid>div{aspect-ratio:1/1;border-radius:3px;}
-  .st-box{flex:1;background:var(--accent-bg);border-radius:12px;padding:8px 4px;text-align:center;}
-  .st-val{font-size:18px;font-weight:800;color:var(--text);}
-  .st-lbl{font-size:10px;color:var(--sub);margin-top:1px;}
+  /* 주간 스트릭 */
+  .wk-row{display:flex;justify-content:space-between;gap:2px;}
+  .wk-d{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;}
+  .wk-ring{width:37px;height:37px;border-radius:50%;border:1.5px solid transparent;padding:2px;box-sizing:border-box;}
+  .wk-c{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:13px;font-weight:800;color:#fff;}
+  .wk-l{font-size:10px;font-weight:600;color:var(--muted2);}
   /* 되돌리기 토스트 */
   #undo-toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);z-index:150;background:#1f2430;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.3);animation:slideUp .2s ease;max-width:calc(100% - 28px);white-space:nowrap;}
   #undo-toast button{border:none;background:rgba(255,255,255,0.16);color:#ffd166;font-weight:800;font-size:13px;font-family:inherit;border-radius:9px;padding:6px 12px;cursor:pointer;}
@@ -1042,34 +1042,51 @@ function streakInfo(m){
   days.forEach(k=>{const dd=parseLocalDate(k);run=(prev&&Math.round((dd-prev)/86400000)===1)?run+1:1;if(run>best)best=run;prev=dd;});
   return {cur,best,total:days.length,loggedToday};
 }
+// hex 두 색을 t 비율로 섞기 (html2canvas 호환을 위해 color-mix 대신 JS 계산)
+function _hex(c){c=String(c||'').trim();if(/^#[0-9a-f]{3}$/i.test(c))c='#'+c.slice(1).split('').map(x=>x+x).join('');const m=/^#([0-9a-f]{6})/i.exec(c);if(!m)return null;const n=parseInt(m[1],16);return [n>>16&255,n>>8&255,n&255];}
+function mixColor(a,b,t){const A=_hex(a),B=_hex(b);if(!A||!B)return a;return `rgb(${A.map((v,i)=>Math.round(B[i]+(v-B[i])*t)).join(',')})`;}
 function renderStreak(){
-  const ko=lang==='ko', m=logDayMap(), st=streakInfo(m), WK=17;
-  const td=parseLocalDate(today()), start=new Date(td);
-  start.setDate(td.getDate()-td.getDay()-(WK-1)*7);
-  let cells='';
-  for(let i=0;i<WK*7;i++){
-    const d=new Date(start); d.setDate(start.getDate()+i);
-    if(d>td){cells+='<div></div>';continue;}
-    const n=m[ymd(d)]||0;
-    cells+=n?`<div style="background:var(--accent);opacity:${n===1?0.35:n===2?0.65:1}"></div>`:`<div style="background:var(--bar-track,#f0f0f0)"></div>`;
+  const ko=lang==='ko', m=logDayMap(), st=streakInfo(m);
+  const cs=getComputedStyle(document.body), card=cs.getPropertyValue('--card').trim();
+  const dark=['dark','midnight','military'].includes(theme);
+  const FIRE='#f5a623', fireBg=mixColor(FIRE,card,dark?0.22:0.16), fireTxt=dark?'#fbbf24':'#a85f00';
+  const missBg=mixColor(cs.getPropertyValue('--text').trim()||'#888',card,dark?0.10:0.06);
+  const td=parseLocalDate(today()), tdk=ymd(td);
+  const ws=new Date(td); ws.setDate(td.getDate()-td.getDay()); // 이번 주 일요일
+  const DL=ko?['일','월','화','수','목','금','토']:['S','M','T','W','T','F','S'];
+  let days='', weekCnt=0;
+  for(let i=0;i<7;i++){
+    const d=new Date(ws); d.setDate(ws.getDate()+i); const k=ymd(d);
+    const done=!!m[k], isT=k===tdk, future=d>td;
+    if(done&&!future) weekCnt++;
+    let c;
+    if(done&&!future) c=`<div class="wk-c" style="background:${FIRE}">✓</div>`;
+    else if(isT) c=`<div class="wk-c" style="border:2px dashed ${FIRE};color:${FIRE}">+</div>`;
+    else if(future) c=`<div class="wk-c" style="border:1.5px solid ${missBg}"></div>`;
+    else c=`<div class="wk-c" style="background:${missBg}"></div>`;
+    days+=`<div class="wk-d"><div class="wk-ring"${isT&&done?` style="border-color:${FIRE}"`:''}>${c}</div><span class="wk-l" style="${isT?'color:var(--text);font-weight:800':''}">${DL[i]}</span></div>`;
   }
-  const tip=st.loggedToday?(ko?`오늘도 기록 완료! 🔥 ${st.cur}일째`:`Logged today! 🔥 Day ${st.cur}`)
-    :st.cur>0?(ko?`오늘 기록하면 ${st.cur+1}일 연속이에요`:`Log today for a ${st.cur+1}-day streak`)
-    :(ko?'오늘 첫 기록으로 연속 기록을 시작해보세요':'Log today to start a streak');
-  const box=(v,l)=>`<div class="st-box"><div class="st-val">${v}</div><div class="st-lbl">${l}</div></div>`;
+  const MS=[3,7,14,30,50,100,200,365]; const next=MS.find(x=>x>st.cur)||st.cur+100;
+  const headline=st.cur>0?(ko?`${st.cur}일 연속 기록 중`:`${st.cur}-day streak`):(ko?'연속 기록을 시작해보세요':'Start your streak');
+  const sub=st.loggedToday?(ko?`오늘 기록 완료 ✓ · ${next}일까지 ${next-st.cur}일`:`Done today ✓ · ${next-st.cur} days to ${next}`)
+    :st.cur>0?(ko?`오늘 기록하면 ${st.cur+1}일째예요`:`Log today for day ${st.cur+1}`)
+    :(ko?'오늘 첫 기록으로 🔥를 켜보세요':'Log today to light the 🔥');
   return `<div class="section-card">
-    <div class="section-title">🔥 ${ko?'기록 잔디':'Activity'}</div>
-    <div style="display:flex;gap:6px;margin-bottom:10px">
-      ${box(st.cur+(ko?'일':'d'),ko?'현재 연속':'Current')}${box(st.best+(ko?'일':'d'),ko?'최고 연속':'Best')}${box(st.total+(ko?'일':'d'),ko?'기록한 날':'Days logged')}
+    <div style="display:flex;align-items:center;gap:14px">
+      <div style="width:66px;height:66px;border-radius:50%;background:${fireBg};display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
+        <div style="font-size:22px;line-height:1;${st.cur?'':'opacity:.35'}">🔥</div>
+        <div style="font-size:19px;font-weight:800;color:${fireTxt};line-height:1.1;margin-top:2px">${st.cur}</div>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:800;color:var(--text)">${headline}</div>
+        <div style="font-size:11px;color:${st.loggedToday?'#059669':'var(--sub)'};font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</div>
+      </div>
     </div>
-    <div class="hm-grid">${cells}</div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--sub)">
-      <span>${tip}</span>
-      <span style="display:flex;align-items:center;gap:3px;flex-shrink:0">${ko?'적음':'Less'}
-        <i style="width:9px;height:9px;border-radius:2px;background:var(--bar-track,#f0f0f0)"></i>
-        <i style="width:9px;height:9px;border-radius:2px;background:var(--accent);opacity:.35"></i>
-        <i style="width:9px;height:9px;border-radius:2px;background:var(--accent);opacity:.65"></i>
-        <i style="width:9px;height:9px;border-radius:2px;background:var(--accent)"></i>${ko?'많음':'More'}</span>
+    <div class="wk-row" style="margin-top:14px">${days}</div>
+    <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--divider,#f5f5f5);font-size:11px;color:var(--sub)">
+      <span>${ko?'이번 주':'This week'} <b style="color:var(--text)">${weekCnt}/7</b></span>
+      <span>${ko?'최고 연속':'Best'} <b style="color:var(--text)">${st.best}${ko?'일':'d'}</b></span>
+      <span>${ko?'총 기록일':'Days logged'} <b style="color:var(--text)">${st.total}${ko?'일':'d'}</b></span>
     </div>
   </div>`;
 }
@@ -2271,7 +2288,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261218100000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261218183000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
