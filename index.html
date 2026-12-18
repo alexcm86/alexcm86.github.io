@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261218183000 -->
+<!DOCTYPE html><!-- v20261219090000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -1217,6 +1217,7 @@ function render(){
     else main.innerHTML=renderList();
     if(view==='list'){applyScale();initDrag();}
     if(view==='dash') drawCharts();
+    if(view==='dash'||view==='history'||view==='record') animateIn(main);
     if(view==='list'){ fab.style.display='flex'; resetFabTimer(); }
     else { fab.style.display='none'; clearTimeout(fabTimer); }
   }catch(e){
@@ -1298,7 +1299,7 @@ function renderRecord(){
   <div class="section-card" style="padding:12px 16px;margin-bottom:4px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
       <div style="font-size:12px;font-weight:700;color:var(--sub)">${recYear}${ko?'년 달성률':' achievement rate'}</div>
-      <div style="font-size:16px;font-weight:800;color:var(--accent)">${rate}%</div>
+      <div style="font-size:16px;font-weight:800;color:var(--accent)"><span data-count="${rate}">${rate}</span>%</div>
     </div>
     <div class="bar-track"><div class="bar-fill" style="width:${rate}%;background:linear-gradient(90deg,#059669,#34d399)"></div></div>
   </div>`;
@@ -1609,9 +1610,9 @@ function renderDash(){
   <div class="stat-card" style="margin-bottom:10px;padding:0;overflow:hidden;display:flex;align-items:center;min-height:110px;${isComplete?(theme==='stone'?'border:2px solid #57534e;box-shadow:0 0 20px rgba(87,83,78,0.35)':'border:2px solid #f5a623;box-shadow:0 0 20px rgba(245,166,35,0.35)'):''}">
     <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:16px 12px 16px 18px;gap:4px">
       <div style="font-size:12px;color:var(--sub);text-align:left">${t("avgPct")}</div>
-      <div class="stat-val" style="font-size:36px;justify-content:flex-start;color:var(--text)">${avg}<sub style="font-size:16px;color:var(--sub)">%</sub></div>
+      <div class="stat-val" style="font-size:36px;justify-content:flex-start;color:var(--text)"><span data-count="${avg}">${avg}</span><sub style="font-size:16px;color:var(--sub)">%</sub></div>
       <div style="height:6px;background:var(--bar-track,#f0f0f0);border-radius:99px;overflow:hidden;margin-top:4px">
-        <div style="height:100%;width:${Math.min(100,avg)}%;background:${theme==='stone'?(avg>=100?'linear-gradient(90deg,#57534e,#78716c)':avg>=60?'linear-gradient(90deg,#44403c,#6b6560)':'linear-gradient(90deg,#a8a29e,#78716c)'):(avg>=100?'linear-gradient(90deg,#f5a623,#fbbf24)':avg>=60?'linear-gradient(90deg,#059669,#34d399)':'linear-gradient(90deg,var(--accent),var(--accent2))')};border-radius:99px;transition:width 0.6s ease"></div>
+        <div class="anim-bar" style="height:100%;width:${Math.min(100,avg)}%;background:${theme==='stone'?(avg>=100?'linear-gradient(90deg,#57534e,#78716c)':avg>=60?'linear-gradient(90deg,#44403c,#6b6560)':'linear-gradient(90deg,#a8a29e,#78716c)'):(avg>=100?'linear-gradient(90deg,#f5a623,#fbbf24)':avg>=60?'linear-gradient(90deg,#059669,#34d399)':'linear-gradient(90deg,var(--accent),var(--accent2))')};border-radius:99px;transition:width 0.6s ease"></div>
       </div>
       <div style="font-size:11px;font-weight:600;color:${theme==='stone'?(avg>=100?'#57534e':avg>=60?'#44403c':'var(--accent)'):(avg>=100?'#f5a623':avg>=60?'#059669':'var(--accent)')};margin-top:2px">${haenaemMsg}</div>
     </div>
@@ -1632,7 +1633,7 @@ function renderDash(){
       <div style="position:relative;flex-shrink:0">
         <canvas id="donut-chart" width="90" height="90"></canvas>
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
-          <div style="font-size:16px;font-weight:800;color:var(--text);line-height:1">${avg}%</div>
+          <div style="font-size:16px;font-weight:800;color:var(--text);line-height:1"><span data-count="${avg}">${avg}</span>%</div>
           <div style="font-size:10px;color:var(--sub);margin-top:2px">${t("avg")}</div>
         </div>
       </div>
@@ -1685,12 +1686,38 @@ function renderDash(){
   return h+`</div>`;
 }
 
-/* ── 차트 그리기 ── */
-function drawCharts(){
-  drawDonut();
+/* ── 진입 애니메이션 (게이지 차오르기) ── */
+const ANIM_EASE='cubic-bezier(.22,1,.36,1)';
+function reducedMotion(){try{return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
+function animateIn(root){
+  if(!root||reducedMotion()) return;
+  const bars=[...root.querySelectorAll('.bar-fill,.rec-bar-fill,.hist-mini-fill,.anim-bar')];
+  const rings=[...root.querySelectorAll('.anim-ring')];
+  bars.forEach(el=>{el.dataset.w=el.style.width;el.style.transition='none';el.style.width='0%';});
+  rings.forEach(el=>{el.dataset.o=el.getAttribute('stroke-dashoffset');el.style.transition='none';el.style.strokeDashoffset=el.getAttribute('stroke-dasharray');});
+  void root.offsetWidth;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    bars.forEach((el,i)=>{el.style.transition=`width .85s ${ANIM_EASE} ${Math.min(i,10)*55}ms`;el.style.width=el.dataset.w;});
+    rings.forEach((el,i)=>{el.style.transition=`stroke-dashoffset .9s ${ANIM_EASE} ${Math.min(i,10)*55}ms`;el.style.strokeDashoffset=el.dataset.o;});
+  }));
+  root.querySelectorAll('[data-count]').forEach(countUp);
+}
+function countUp(el){
+  const to=Number(el.dataset.count)||0, t0=performance.now(), D=850;
+  el.textContent='0';
+  const step=now=>{const k=Math.max(0,Math.min(1,(now-t0)/D));el.textContent=String(Math.round(to*(1-Math.pow(1-k,3))));if(k<1&&el.isConnected)requestAnimationFrame(step);};
+  requestAnimationFrame(step);
 }
 
-function drawDonut(){
+/* ── 차트 그리기 ── */
+function drawCharts(){
+  if(reducedMotion()) return drawDonut(1);
+  const t0=performance.now();
+  const step=now=>{const k=Math.max(0,Math.min(1,(now-t0)/900));drawDonut(1-Math.pow(1-k,3));if(k<1&&document.getElementById('donut-chart'))requestAnimationFrame(step);};
+  drawDonut(0); requestAnimationFrame(step);
+}
+
+function drawDonut(p=1){
   const canvas=document.getElementById('donut-chart');
   if(!canvas) return;
   const ctx=canvas.getContext('2d');
@@ -1701,11 +1728,14 @@ function drawDonut(){
   ctx.clearRect(0,0,W,H);
   let startAngle=-Math.PI/2;
   const total=byCat.reduce((s,{items})=>s+items.length,0);
+  const endAll=-Math.PI/2+p*2*Math.PI;
   byCat.forEach(({cat,items})=>{
     const slice=(items.length/total)*2*Math.PI;
+    if(startAngle>=endAll){startAngle+=slice;return;}
+    const e=Math.min(startAngle+slice,endAll);
     ctx.beginPath();
-    ctx.arc(cx,cy,outerR,startAngle,startAngle+slice);
-    ctx.arc(cx,cy,innerR,startAngle+slice,startAngle,true);
+    ctx.arc(cx,cy,outerR,startAngle,e);
+    ctx.arc(cx,cy,innerR,e,startAngle,true);
     ctx.closePath();
     ctx.fillStyle=getCAT_COLOR()[cat];
     ctx.fill();
@@ -1815,13 +1845,13 @@ function renderHistory(){
         <div style="font-size:14px;min-width:22px;text-align:center;flex-shrink:0">${rankLabel}</div>
         <svg width="34" height="34" viewBox="0 0 34 34" style="flex-shrink:0;transform:rotate(-90deg)">
           <circle cx="17" cy="17" r="14" fill="none" stroke="${bg}" stroke-width="4"/>
-          <circle cx="17" cy="17" r="14" fill="none" stroke="${color}" stroke-width="4"
+          <circle class="anim-ring" cx="17" cy="17" r="14" fill="none" stroke="${color}" stroke-width="4"
             stroke-dasharray="${dashTot.toFixed(1)}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
         </svg>
         <div style="flex:1;min-width:0">
           <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div>
           <div style="height:4px;background:var(--bar-track,#f0f0f0);border-radius:99px;overflow:hidden;margin-top:4px">
-            <div style="height:100%;width:${disp}%;background:${color};border-radius:99px;transition:width 0.5s"></div>
+            <div class="anim-bar" style="height:100%;width:${disp}%;background:${color};border-radius:99px"></div>
           </div>
         </div>
         <div style="font-size:13px;font-weight:800;color:${color};min-width:36px;text-align:right;flex-shrink:0">${p}%</div>
@@ -1851,7 +1881,7 @@ function renderHistory(){
           <div style="flex-shrink:0">
             <svg width="32" height="32" viewBox="0 0 44 44" style="transform:rotate(-90deg)">
               <circle cx="22" cy="22" r="18" fill="none" stroke="${ringTrackColor}" stroke-width="4"/>
-              <circle cx="22" cy="22" r="18" fill="none" stroke="${color}" stroke-width="4"
+              <circle class="anim-ring" cx="22" cy="22" r="18" fill="none" stroke="${color}" stroke-width="4"
                 stroke-dasharray="${(2*Math.PI*18).toFixed(1)}"
                 stroke-dashoffset="${(2*Math.PI*18*(1-disp/100)).toFixed(1)}"
                 stroke-linecap="round"/>
@@ -1903,6 +1933,7 @@ function toggleHistGoal(id){
   if(!body) return;
   const open=body.classList.toggle('open');
   if(arr) arr.classList.toggle('open', open);
+  if(open) animateIn(body);
 }
 
 
@@ -2288,7 +2319,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261218183000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261219090000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
