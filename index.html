@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261219090000 -->
+<!DOCTYPE html><!-- v20261219103000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -477,11 +477,39 @@
   .share-btn.sns{background:linear-gradient(135deg,#f9ce34,#ee2a7b,#6228d7);color:#fff;}
   .share-cancel{width:100%;padding:12px;border-radius:14px;border:1.5px solid var(--border);background:transparent;color:var(--sub);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;margin-top:4px;}
   /* 주간 스트릭 */
-  .wk-row{display:flex;justify-content:space-between;gap:2px;}
-  .wk-d{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;}
+  .wk-row{display:flex;justify-content:space-between;gap:2px;position:relative;}
+  .wk-d{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;position:relative;z-index:1;}
   .wk-ring{width:37px;height:37px;border-radius:50%;border:1.5px solid transparent;padding:2px;box-sizing:border-box;}
   .wk-c{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:13px;font-weight:800;color:#fff;}
   .wk-l{font-size:10px;font-weight:600;color:var(--muted2);}
+  .wk-link{position:absolute;top:16px;height:5px;border-radius:99px;z-index:0;transform-origin:left center;animation:wkGrow .32s ease-out backwards;}
+  .wk-pop{animation:wkPop .5s cubic-bezier(.34,1.56,.64,1) backwards;}
+  .wk-chk path{stroke-dasharray:1;animation:wkDraw .35s ease-out backwards;}
+  .wk-today-done{animation:wkRipple 1.8s ease-out infinite;}
+  .wk-today-wait{animation:wkBreath 1.6s ease-in-out infinite;}
+  @keyframes wkPop{0%{transform:scale(0)}100%{transform:scale(1)}}
+  @keyframes wkDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes wkGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes wkRipple{0%{box-shadow:0 0 0 0 rgba(245,166,35,.5)}80%,100%{box-shadow:0 0 0 9px rgba(245,166,35,0)}}
+  @keyframes wkBreath{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.1);opacity:1}}
+  /* 타오르는 불꽃 */
+  .fl-orb{position:relative;width:66px;height:66px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;}
+  .fl-glow{position:absolute;inset:-7px;border-radius:50%;background:radial-gradient(circle,rgba(255,170,40,.45) 0%,rgba(255,120,20,.18) 45%,rgba(255,120,20,0) 70%);pointer-events:none;}
+  .fl-emoji{display:inline-block;font-size:24px;line-height:1;transform-origin:50% 92%;position:relative;z-index:1;}
+  .fl-num{font-size:19px;font-weight:800;line-height:1.1;margin-top:2px;position:relative;z-index:1;}
+  .fl-spark{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffb02e;bottom:34px;opacity:0;z-index:1;}
+  .fl-hot .fl-emoji{animation:flFlicker .9s ease-in-out infinite;}
+  .fl-hot .fl-glow{animation:flGlow 1.6s ease-in-out infinite;}
+  .fl-hot .fl-spark{animation:flSpark 1.5s ease-out infinite;}
+  .fl-warm .fl-emoji{animation:flFlicker 1.8s ease-in-out infinite;}
+  .fl-warm .fl-glow{opacity:.45;animation:flGlow 2.6s ease-in-out infinite;}
+  .fl-cold .fl-emoji{opacity:.3;filter:grayscale(1);}
+  .fl-cold .fl-glow,.fl-cold .fl-spark{display:none;}
+  @keyframes flFlicker{0%,100%{transform:scale(1,1) rotate(-2deg)}20%{transform:scale(1.07,.94) rotate(2.5deg)}45%{transform:scale(.95,1.08) rotate(-1.5deg)}70%{transform:scale(1.05,.97) rotate(1.5deg)}}
+  @keyframes flGlow{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+  @keyframes flSpark{0%{transform:translate(0,0) scale(1);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx,0),-30px) scale(.3);opacity:0}}
+  body.capturing *,body.capturing *::before,body.capturing *::after{animation:none!important;transition:none!important;}
+  @media (prefers-reduced-motion:reduce){.fl-emoji,.fl-glow,.fl-spark,.wk-pop,.wk-chk path,.wk-link,.wk-today-done,.wk-today-wait{animation:none!important}}
   /* 되돌리기 토스트 */
   #undo-toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);z-index:150;background:#1f2430;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.3);animation:slideUp .2s ease;max-width:calc(100% - 28px);white-space:nowrap;}
   #undo-toast button{border:none;background:rgba(255,255,255,0.16);color:#ffd166;font-weight:800;font-size:13px;font-family:inherit;border-radius:9px;padding:6px 12px;cursor:pointer;}
@@ -1051,40 +1079,50 @@ function renderStreak(){
   const dark=['dark','midnight','military'].includes(theme);
   const FIRE='#f5a623', fireBg=mixColor(FIRE,card,dark?0.22:0.16), fireTxt=dark?'#fbbf24':'#a85f00';
   const missBg=mixColor(cs.getPropertyValue('--text').trim()||'#888',card,dark?0.10:0.06);
+  const linkBg=mixColor(FIRE,card,0.45);
   const td=parseLocalDate(today()), tdk=ymd(td);
-  const ws=new Date(td); ws.setDate(td.getDate()-td.getDay()); // 이번 주 일요일
+  const ws=new Date(td); ws.setDate(td.getDate()-td.getDay());
   const DL=ko?['일','월','화','수','목','금','토']:['S','M','T','W','T','F','S'];
-  let days='', weekCnt=0;
+  const CHK=d=>`<svg class="wk-chk" viewBox="0 0 24 24" width="17" height="17"><path d="M5 12.5l4.3 4.3L19 7" pathLength="1" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="animation-delay:${d}ms"/></svg>`;
+  let days='', links='', weekCnt=0; const doneArr=[];
   for(let i=0;i<7;i++){
     const d=new Date(ws); d.setDate(ws.getDate()+i); const k=ymd(d);
-    const done=!!m[k], isT=k===tdk, future=d>td;
-    if(done&&!future) weekCnt++;
-    let c;
-    if(done&&!future) c=`<div class="wk-c" style="background:${FIRE}">✓</div>`;
-    else if(isT) c=`<div class="wk-c" style="border:2px dashed ${FIRE};color:${FIRE}">+</div>`;
+    const future=d>td, done=!!m[k]&&!future, isT=k===tdk; doneArr.push(done);
+    if(done) weekCnt++;
+    const dl=i*70;
+    let c, ring='';
+    if(done){ c=`<div class="wk-c wk-pop" style="background:${FIRE};animation-delay:${dl}ms">${CHK(dl+220)}</div>`; if(isT) ring=` class="wk-ring wk-today-done" style="border-color:${FIRE}"`; }
+    else if(isT) c=`<div class="wk-c wk-today-wait" style="border:2px dashed ${FIRE};color:${FIRE}">+</div>`;
     else if(future) c=`<div class="wk-c" style="border:1.5px solid ${missBg}"></div>`;
-    else c=`<div class="wk-c" style="background:${missBg}"></div>`;
-    days+=`<div class="wk-d"><div class="wk-ring"${isT&&done?` style="border-color:${FIRE}"`:''}>${c}</div><span class="wk-l" style="${isT?'color:var(--text);font-weight:800':''}">${DL[i]}</span></div>`;
+    else c=`<div class="wk-c wk-pop" style="background:${missBg};animation-delay:${dl}ms"></div>`;
+    days+=`<div class="wk-d"><div${ring||' class="wk-ring"'}>${c}</div><span class="wk-l" style="${isT?'color:var(--text);font-weight:800':(done?`color:${fireTxt}`:'')}">${DL[i]}</span></div>`;
   }
+  // 연속 달성한 요일끼리 연결선 (체인)
+  for(let i=0;i<6;i++) if(doneArr[i]&&doneArr[i+1])
+    links+=`<div class="wk-link" style="left:${((i+0.5)/7*100).toFixed(3)}%;width:${(100/7).toFixed(3)}%;background:${linkBg};animation-delay:${i*70+300}ms"></div>`;
+  const heat=st.cur===0?'fl-cold':(st.loggedToday?'fl-hot':'fl-warm');
+  const sparks=[['-6px','24px','0s'],['5px','36px','.5s'],['-1px','30px','1s']].map(([dx,l,dl])=>`<i class="fl-spark" style="left:${l};--dx:${dx};animation-delay:${dl}"></i>`).join('');
   const MS=[3,7,14,30,50,100,200,365]; const next=MS.find(x=>x>st.cur)||st.cur+100;
   const headline=st.cur>0?(ko?`${st.cur}일 연속 기록 중`:`${st.cur}-day streak`):(ko?'연속 기록을 시작해보세요':'Start your streak');
   const sub=st.loggedToday?(ko?`오늘 기록 완료 ✓ · ${next}일까지 ${next-st.cur}일`:`Done today ✓ · ${next-st.cur} days to ${next}`)
-    :st.cur>0?(ko?`오늘 기록하면 ${st.cur+1}일째예요`:`Log today for day ${st.cur+1}`)
+    :st.cur>0?(ko?`오늘 기록하면 ${st.cur+1}일째! 불꽃을 지켜주세요`:`Log today for day ${st.cur+1} — keep it lit`)
     :(ko?'오늘 첫 기록으로 🔥를 켜보세요':'Log today to light the 🔥');
+  const subCol=st.loggedToday?'#059669':(st.cur>0?fireTxt:'var(--sub)');
   return `<div class="section-card">
     <div style="display:flex;align-items:center;gap:14px">
-      <div style="width:66px;height:66px;border-radius:50%;background:${fireBg};display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">
-        <div style="font-size:22px;line-height:1;${st.cur?'':'opacity:.35'}">🔥</div>
-        <div style="font-size:19px;font-weight:800;color:${fireTxt};line-height:1.1;margin-top:2px">${st.cur}</div>
+      <div class="fl-orb ${heat}" style="background:${fireBg}">
+        <div class="fl-glow"></div>${sparks}
+        <span class="fl-emoji">🔥</span>
+        <div class="fl-num" style="color:${fireTxt}">${st.cur}</div>
       </div>
       <div style="flex:1;min-width:0">
         <div style="font-size:14px;font-weight:800;color:var(--text)">${headline}</div>
-        <div style="font-size:11px;color:${st.loggedToday?'#059669':'var(--sub)'};font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</div>
+        <div style="font-size:11px;color:${subCol};font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</div>
       </div>
     </div>
-    <div class="wk-row" style="margin-top:14px">${days}</div>
+    <div class="wk-row" style="margin-top:14px">${links}${days}</div>
     <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--divider,#f5f5f5);font-size:11px;color:var(--sub)">
-      <span>${ko?'이번 주':'This week'} <b style="color:var(--text)">${weekCnt}/7</b></span>
+      <span>${ko?'이번 주':'This week'} <b style="color:${weekCnt===7?fireTxt:'var(--text)'}">${weekCnt}/7${weekCnt===7?' 🏆':''}</b></span>
       <span>${ko?'최고 연속':'Best'} <b style="color:var(--text)">${st.best}${ko?'일':'d'}</b></span>
       <span>${ko?'총 기록일':'Days logged'} <b style="color:var(--text)">${st.total}${ko?'일':'d'}</b></span>
     </div>
@@ -1150,7 +1188,7 @@ function onTypeChange(){
   chkSave();
 }
 
-/* ── 인스타 스토리 카드 (1080x1920) ── */
+/* ── 스토리 카드 (1080x1920) ── */
 function _rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
 function _fit(x,s,max){s=String(s||'');if(x.measureText(s).width<=max)return s;while(s.length&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…';}
 function _loadImg(src){return new Promise(res=>{if(!src)return res(null);const im=new Image();im.crossOrigin='anonymous';const tm=setTimeout(()=>res(null),3000);im.onload=()=>{clearTimeout(tm);res(im);};im.onerror=()=>{clearTimeout(tm);res(null);};im.src=src;});}
@@ -1215,7 +1253,7 @@ function render(){
     else if(view==='history') main.innerHTML=renderHistory();
     else if(view==='record') main.innerHTML=renderRecord();
     else main.innerHTML=renderList();
-    if(view==='list'){applyScale();initDrag();}
+    if(view==='list'){applyScale();initDrag();animateList(main);}
     if(view==='dash') drawCharts();
     if(view==='dash'||view==='history'||view==='record') animateIn(main);
     if(view==='list'){ fab.style.display='flex'; resetFabTimer(); }
@@ -1398,6 +1436,7 @@ function captureScreen(){
       overrides.push({target, saved});
     }
     function restoreAll(){
+      document.body.classList.remove('capturing');
       overrides.forEach(({target,saved})=>Object.keys(saved).forEach(k=>{ target.style[k]=saved[k]; }));
       if(onDone) onDone();
     }
@@ -1423,6 +1462,7 @@ function captureScreen(){
     });
     const captureH=Math.max(Math.ceil(contentBottom)+16, el.offsetHeight);
 
+    document.body.classList.add('capturing');
     html2canvas(el,{
       useCORS:true, allowTaint:true, scale:2, backgroundColor:bgColor,
       scrollX:0, scrollY:0, logging:false,
@@ -1536,6 +1576,7 @@ function closeShareSheet(){
 }
 function switchView(v){
   view=v;
+  if(v==='list') _listAnimAll=true;
   const map={list:'tab-list',dash:'tab-dash',history:'tab-hist',record:'tab-rec'};
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   const activeBtn=document.getElementById(map[v]);
@@ -1571,12 +1612,6 @@ function renderDash(){
   const avg=total?Math.round(goals.reduce((s,g)=>s+pctVal(g),0)/total):0;
   const byCat=CATS.map(c=>({cat:c,items:goals.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
   const sorted=[...goals].sort((a,b)=>pctVal(b)-pctVal(a));
-  const urgent=goals.filter(g=>g.deadline&&/^\d{4}-\d{2}-\d{2}$/.test(g.deadline)).map(g=>{
-    const deadlineDate=parseLocalDate(g.deadline);
-    const todayDate=parseLocalDate(_todayCache||today());
-    const diff=Math.round((deadlineDate-todayDate)/86400000);
-    return {...g,diff};
-  }).filter(g=>g.diff>=0&&g.diff<=30).sort((a,b)=>a.diff-b.diff);
 
   const haenaemIdx = getHaenaemStage(avg);
   const haenaemSrc = getHaenaemImgs()[haenaemIdx];
@@ -1623,7 +1658,7 @@ function renderDash(){
 
   if(!goals.length) return h+`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">${t("empty")}</div></div></div>`;
 
-  h+=`<button class="story-btn" onclick="makeStoryCard()">📸 ${lang==='ko'?'인스타 스토리 카드 만들기':'Create Instagram story card'}</button>`;
+  h+=`<button class="story-btn" onclick="makeStoryCard()">📸 ${lang==='ko'?'스토리 카드 만들기':'Create story card'}</button>`;
   h+=renderStreak();
 
   // ① 전체 현황 (도넛 + 카테고리 바)
@@ -1668,21 +1703,6 @@ function renderDash(){
   });
   h+=`</div>`;
 
-  // ③ D-day 임박
-  if(urgent.length){
-    h+=`<div class="section-card"><div class="section-title">${t('ddayTitle')}</div>`;
-    urgent.slice(0,4).forEach(g=>{
-      const color=getCAT_COLOR()[g.category], col=g.diff<7?'#dc2626':'#d4870a';
-      h+=`<div class="cat-row">
-        <div style="width:6px;height:6px;border-radius:50%;background:${color};flex-shrink:0"></div>
-        <div style="flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div>
-        <div style="font-size:12px;font-weight:700;color:${col};flex-shrink:0">${t('dday')(g.diff)}</div>
-        <div style="font-size:12px;color:var(--sub);flex-shrink:0;min-width:36px;text-align:right">${pctVal(g)}%</div>
-      </div>`;
-    });
-    h+=`</div>`;
-  }
-
   return h+`</div>`;
 }
 
@@ -1707,6 +1727,41 @@ function countUp(el){
   el.textContent='0';
   const step=now=>{const k=Math.max(0,Math.min(1,(now-t0)/D));el.textContent=String(Math.round(to*(1-Math.pow(1-k,3))));if(k<1&&el.isConnected)requestAnimationFrame(step);};
   requestAnimationFrame(step);
+}
+
+/* ── 목록 애니메이션: 탭 진입 시 전체, 기록 후엔 바뀐 카드만 이전값→새값 ── */
+let _listPrev={}, _listAnimAll=true;
+function countFromTo(el,from,to,delay,suffix){
+  const D=800; let t0=null;
+  el.textContent=from+suffix;
+  const step=now=>{if(t0===null)t0=now+delay;const k=Math.max(0,Math.min(1,(now-t0)/D));
+    el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)))+suffix;if(k<1&&el.isConnected)requestAnimationFrame(step);};
+  requestAnimationFrame(step);
+}
+function animateList(root){
+  const all=_listAnimAll, prev=_listPrev, rm=reducedMotion();
+  _listAnimAll=false;
+  const cards=[...root.querySelectorAll('.kpi-card')];
+  const jobs=[];
+  cards.forEach((card,i)=>{
+    const g=goals.find(x=>x.id===card.dataset.id); if(!g) return;
+    const to=pctVal(g); const from=all?0:(prev[g.id]==null?to:prev[g.id]);
+    _listPrev[g.id]=to;
+    if(rm||from===to) return;
+    const bar=card.querySelector('.kpi-bar-fill'), ring=card.querySelector('.list-ring'), lbl=card.querySelector('.ring-label');
+    const tot=2*Math.PI*18, fD=Math.min(100,Math.max(0,from)), delay=all?Math.min(i,8)*55:120;
+    if(bar){bar.dataset.w=bar.style.width;bar.style.transition='none';bar.style.width=fD+'%';}
+    if(ring){ring.dataset.o=ring.getAttribute('stroke-dashoffset');ring.style.transition='none';ring.style.strokeDashoffset=(tot*(1-fD/100)).toFixed(1);}
+    if(lbl) countFromTo(lbl,from,to,delay,'%');
+    if(!all) card.animate&&card.animate([{transform:'scale(1)'},{transform:'scale(1.025)'},{transform:'scale(1)'}],{duration:450,delay:delay,easing:'ease-out'});
+    jobs.push({bar,ring,delay});
+  });
+  if(!jobs.length) return;
+  void root.offsetWidth;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>jobs.forEach(({bar,ring,delay})=>{
+    if(bar){bar.style.transition=`width .85s ${ANIM_EASE} ${delay}ms`;bar.style.width=bar.dataset.w;}
+    if(ring){ring.style.transition=`stroke-dashoffset .9s ${ANIM_EASE} ${delay}ms`;ring.style.strokeDashoffset=ring.dataset.o;}
+  })));
 }
 
 /* ── 차트 그리기 ── */
@@ -1766,7 +1821,7 @@ function renderList(){
   if(!list.length) return h+`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">${t('emptyList')}</div></div>`;
   return h+`<div id="card-list">`+list.map(renderCard).join('')+`</div>`;
 }
-function setFilter(c){filter=c;render();}
+function setFilter(c){filter=c;_listAnimAll=true;render();}
 function toggleSort(){
   sortMode=sortMode==='pct'?'manual':'pct';
   if(sortMode==='manual'){
@@ -1959,7 +2014,7 @@ function renderCard(g){
   const ringTrackColor=getRingTrackColor();
   const ring=`<svg class="ring-svg" viewBox="0 0 44 44">
     <circle cx="22" cy="22" r="18" fill="none" stroke="${ringTrackColor}" stroke-width="3.5"/>
-    <circle cx="22" cy="22" r="18" fill="none" stroke="${color}" stroke-width="3.5"
+    <circle class="list-ring" cx="22" cy="22" r="18" fill="none" stroke="${color}" stroke-width="3.5"
       stroke-dasharray="${dashTotal.toFixed(1)}" stroke-dashoffset="${dashOffset}" stroke-linecap="round"/>
   </svg>`;
   const handle=sortMode==='manual'?`<div class="drag-handle"><div></div><div></div><div></div></div>`:'';
@@ -2319,7 +2374,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261219090000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261219103000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
