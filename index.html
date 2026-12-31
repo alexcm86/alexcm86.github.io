@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261231213000 -->
+<!DOCTYPE html><!-- v20261231220000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -1731,17 +1731,31 @@ function animateList(root){
 }
 
 /* ── List ── */
+/* 목록 연도 (대시보드·기록 탭과 같은 goalYear 기준) */
+let listYear=null; // 직접 고른 연도('all'=모든 연도). null이면 올해를 따라감
+function curListYear(){
+  if(listYear==='all') return 'all';
+  const ys=dashYears(), cy=today().slice(0,4);
+  if(listYear&&ys.includes(listYear)) return listYear;
+  return ys.includes(cy)?cy:(ys[0]||cy);
+}
+function selectListYear(y){listYear=y;_listAnimAll=true;render();}
+// 추가·수정으로 연도가 바뀐 목표가 화면에서 사라지지 않게 그 연도로 이동
+function followYear(g){const y=curListYear();if(g&&y!=='all'&&y!==goalYear(g)) listYear=goalYear(g);}
 function renderList(){
-  const used=['전체',...CATS.filter(c=>goals.some(g=>g.category===c))];
+  const ly=curListYear(), ys=dashYears();
+  const yg=ly==='all'?goals:goals.filter(g=>goalYear(g)===ly);
+  const used=['전체',...CATS.filter(c=>yg.some(g=>g.category===c))];
   if(!used.includes(filter)) filter='전체';
-  let h=backupBanner()+`<div id="filter-bar">`+used.map(c=>`<button class="filter-chip${c===filter?' active':''}" onclick="setFilter('${c}')">${c==='전체'?(lang==='ko'?'전체':'All'):catDisplay(c)}</button>`).join('')+`</div>`;
+  const yearBar=ys.length>1?`<div id="year-tab-bar" style="margin-bottom:6px">`+[...ys,'all'].map(y=>`<button class="year-chip${y===ly?' active':''}" onclick="selectListYear('${y}')">${y==='all'?(lang==='ko'?'모든 연도':'All years'):y+(lang==='ko'?'년':'')}</button>`).join('')+`</div>`:'';
+  let h=backupBanner()+yearBar+`<div id="filter-bar">`+used.map(c=>`<button class="filter-chip${c===filter?' active':''}" onclick="setFilter('${c}')">${c==='전체'?(lang==='ko'?'전체':'All'):catDisplay(c)}</button>`).join('')+`</div>`;
   h+=`<div id="ctrl-bar">
     <button class="size-btn" onclick="scaleDown()">−</button>
     <span id="size-label">${cardScale}%</span>
     <button class="size-btn" onclick="scaleUp()">+</button>
     <button class="sort-btn" onclick="toggleSort()">${sortMode==='pct'?t('sortPct'):t('sortManual')}</button>
   </div>`;
-  let list=filter==='전체'?[...goals]:goals.filter(g=>g.category===filter);
+  let list=filter==='전체'?[...yg]:yg.filter(g=>g.category===filter);
   if(sortMode==='pct') list=[...list].sort((a,b)=>pctVal(b)-pctVal(a));
   if(!list.length) return h+`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">${t('emptyList')}</div></div>`;
   const ko=lang==='ko', done=list.filter(isDoneGoal), rest=list.filter(g=>!isDoneGoal(g));
@@ -1773,7 +1787,7 @@ function doneToast(g){
   hideUndo();
   const ko=lang==='ko', el=document.createElement('div'); el.id='undo-toast';
   el.innerHTML=`<span style="overflow:hidden;text-overflow:ellipsis">🎉 ${esc(g.title)} ${ko?'달성!':'achieved!'}</span><button>${ko?'보기':'View'}</button>`;
-  el.querySelector('button').onclick=()=>{hideUndo();if(view!=='list') switchView('list');toggleDone(true);};
+  el.querySelector('button').onclick=()=>{hideUndo();followYear(g);if(view!=='list') switchView('list');toggleDone(true);};
   document.body.appendChild(el);
   _undoTimer=setTimeout(hideUndo,5000);
 }
@@ -2124,6 +2138,7 @@ function saveAdd(){
     startAt:document.getElementById('f-start').value||today(),
     current:type==='down'?sv:0,logs:[],createdAt:today()
   });
+  followYear(goals[0]);
   save();closeModal();render();
 }
 function openEdit(id){
@@ -2169,6 +2184,7 @@ function saveEdit(id){
     ...(dn?{startVal:newSv}:{})
   };
   if(dn) recalc(goals[i]);
+  followYear(goals[i]);
   save();closeModal();render();
 }
 function openLog(id){
@@ -2209,8 +2225,10 @@ function saveLog(id){
   const wasDone=isDoneGoal(goals[i]);
   goals[i].logs.push({date:logDate,time:logTime,value:val,note});
   recalc(goals[i]);
+  if(!isDoneGoal(goals[i])) followYear(goals[i]);
   save();closeModal();render();
-  if(!wasDone&&isDoneGoal(goals[i])&&!showDone) doneToast(goals[i]);
+  const _ly=curListYear();
+  if(!wasDone&&isDoneGoal(goals[i])&&(!showDone||(_ly!=='all'&&_ly!==goalYear(goals[i])))) doneToast(goals[i]);
 }
 function editLog(gid,idx){
   const g=goals.find(x=>x.id===gid);
@@ -2233,7 +2251,7 @@ function editLog(gid,idx){
     if(isNaN(v)||(isDown(g)?v<0:v<=0)){alert(lang==='ko'?'올바른 값을 입력하세요':'Please enter a valid value');return;}
     const nd=document.getElementById('eld').value||g.logs[idx].date;
     g.logs[idx]={...g.logs[idx],date:nd,value:v,note:n};
-    recalc(g);
+    recalc(g);followYear(g);
     save();render();closeModal();
     setTimeout(function(){openHist(gid);},150);
   };
@@ -2245,11 +2263,11 @@ function delLog(gid,idx){
   const g=goals.find(x=>x.id===gid);
   if(!g||!g.logs[idx]) return;
   const removed=g.logs.splice(idx,1)[0];
-  recalc(g); save(); render(); closeModal();
+  recalc(g); followYear(g); save(); render(); closeModal();
   setTimeout(function(){openHist(gid);},150);
   showUndo(lang==='ko'?'기록 삭제됨':'Record deleted',()=>{
     const g2=goals.find(x=>x.id===gid); if(!g2) return;
-    g2.logs.splice(Math.min(idx,g2.logs.length),0,removed); recalc(g2); save(); render();
+    g2.logs.splice(Math.min(idx,g2.logs.length),0,removed); recalc(g2); followYear(g2); save(); render();
     if(document.getElementById('modal-ov')) openHist(gid);
   });
 }
@@ -2326,7 +2344,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261231213000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261231220000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
