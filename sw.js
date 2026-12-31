@@ -1,5 +1,5 @@
-// sw.js v20261231180000
-const CACHE_NAME = 'haenaem-v20261231180000';
+// sw.js v20261231181500
+const CACHE_NAME = 'haenaem-v20261231181500';
 
 const STATIC_ASSETS = [
   '/',
