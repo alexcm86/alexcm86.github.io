@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261231200000 -->
+<!DOCTYPE html><!-- v20261231210000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -1849,7 +1849,10 @@ function renderHistory(){
             stroke-dasharray="${dashTot.toFixed(1)}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
         </svg>
         <div style="flex:1;min-width:0">
-          <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px">
+            <div style="max-width:100%;font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div>
+            <div class="hist-nums" style="max-width:100%;font-size:11px;color:var(--sub);overflow-wrap:anywhere">${progTxt(g)} ${esc(g.unit||'')}</div>
+          </div>
           <div style="height:4px;background:var(--bar-track,#f0f0f0);border-radius:99px;overflow:hidden;margin-top:4px">
             <div class="anim-bar" style="height:100%;width:${disp}%;background:${catBar()};border-radius:99px"></div>
           </div>
@@ -2312,7 +2315,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261231200000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261231210000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
