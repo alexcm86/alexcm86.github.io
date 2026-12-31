@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261219103000 -->
+<!DOCTYPE html><!-- v20261231160000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -1022,6 +1022,21 @@ function parseLocalDate(s){if(!s)return null;const[y,m,d]=s.split('-').map(Numbe
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 // 기록 정렬 키 (날짜+시간)
 function logKey(l){return (l&&l.date||'')+' '+(l&&l.time||'');}
+function isUpcoming(g){return !!(g&&g.startAt)&&g.startAt>today();}
+/* ── 대시보드 연도 (기록 탭과 같은 goalYear 기준) ── */
+let dashYear=null; // 사용자가 직접 고른 연도. null이면 올해를 따라감
+function dashYears(){return [...new Set(goals.map(goalYear))].sort((a,b)=>Number(b)-Number(a));}
+function curDashYear(){
+  const ys=dashYears(), cy=today().slice(0,4);
+  if(dashYear&&ys.includes(dashYear)) return dashYear;
+  return ys.includes(cy)?cy:(ys[0]||cy);
+}
+// 올해·지난 연도: 시작 전 목표 제외(시작일 당일부터 포함) / 미래 연도: 계획된 목표를 모두 표시
+function dashGoals(){
+  const y=curDashYear(), future=y>today().slice(0,4);
+  return goals.filter(g=>goalYear(g)===y&&(future||!isUpcoming(g)));
+}
+function selectDashYear(y){dashYear=y;render();}
 function isDown(g){return !!g&&g.type==='down';}
 function pctVal(g){
   const c=Number(g.current)||0,t=Number(g.target)||0;
@@ -1194,14 +1209,15 @@ function _fit(x,s,max){s=String(s||'');if(x.measureText(s).width<=max)return s;w
 function _loadImg(src){return new Promise(res=>{if(!src)return res(null);const im=new Image();im.crossOrigin='anonymous';const tm=setTimeout(()=>res(null),3000);im.onload=()=>{clearTimeout(tm);res(im);};im.onerror=()=>{clearTimeout(tm);res(null);};im.src=src;});}
 let _storyBusy=false;
 async function makeStoryCard(){
-  if(!goals.length||_storyBusy) return; _storyBusy=true;
+  const act=dashGoals();
+  if(!act.length||_storyBusy) return; _storyBusy=true;
   try{
     const ko=lang==='ko', cs=getComputedStyle(document.body), v=n=>cs.getPropertyValue(n).trim();
     const C={bg:v('--bg')||'#ecedf8',card:v('--card')||'#fff',text:v('--text')||'#111',sub:v('--sub')||'#666',track:v('--bar-track')||'#eee',border:v('--border')||'#ddd'};
     const hc=(v('--header-bg').match(/#[0-9a-f]{3,8}/gi))||[v('--accent2')||'#4f46e5',v('--accent3')||'#7c3aed'];
     try{if(document.fonts&&document.fonts.ready) await document.fonts.ready;}catch(e){}
-    const avg=Math.round(goals.reduce((s,g)=>s+pctVal(g),0)/goals.length);
-    const done=goals.filter(isDoneGoal).length, st=streakInfo(logDayMap());
+    const avg=Math.round(act.reduce((s,g)=>s+pctVal(g),0)/act.length);
+    const done=act.filter(isDoneGoal).length, st=streakInfo(logDayMap());
     const img=await _loadImg(getHaenaemImgs()[getHaenaemStage(avg)]);
     const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
     const x=cv.getContext('2d'), F=(w,sz)=>`${w} ${sz}px 'Noto Sans KR', sans-serif`;
@@ -1212,22 +1228,22 @@ async function makeStoryCard(){
     x.fillStyle='#fff'; x.textBaseline='alphabetic';
     x.font=F(800,60); x.fillText(ko?'해냄':'DID IT',120,235);
     x.globalAlpha=.8; x.font=F(500,34); x.fillText(today().replace(/-/g,'.'),120,290);
-    x.globalAlpha=.9; x.font=F(600,40); x.fillText(ko?'평균 달성률':'Average progress',120,470); x.globalAlpha=1;
+    x.globalAlpha=.9; x.font=F(600,40); x.fillText(ko?`${curDashYear()}년 평균 달성률`:`${curDashYear()} average progress`,120,470); x.globalAlpha=1;
     x.font=F(800,210); x.fillText(String(avg),110,690); const nw=x.measureText(String(avg)).width;
     x.font=F(700,80); x.fillText('%',124+nw,690);
     x.font=F(600,38); x.fillText(_fit(x,getHaenaemMsg(avg),ko?560:880),120,800);
     if(img){const sc=Math.min(340/img.width,340/img.height),iw=img.width*sc,ih=img.height*sc;x.drawImage(img,640+(340-iw)/2,330+(340-ih)/2,iw,ih);}
     // 통계 3칸
-    [[goals.length+(ko?'개':''),ko?'전체 목표':'Goals'],[done+(ko?'개':''),ko?'달성':'Achieved'],['🔥'+st.cur+(ko?'일':'d'),ko?'연속 기록':'Streak']].forEach((s,i)=>{
+    [[act.length+(ko?'개':''),ko?'전체 목표':'Goals'],[done+(ko?'개':''),ko?'달성':'Achieved'],['🔥'+st.cur+(ko?'일':'d'),ko?'연속 기록':'Streak']].forEach((s,i)=>{
       const bx=60+i*330,by=920; _rr(x,bx,by,300,180,36); x.fillStyle=C.card; x.fill(); x.strokeStyle=C.border; x.lineWidth=2; x.stroke();
       x.textAlign='center'; x.fillStyle=C.text; x.font=F(800,60); x.fillText(s[0],bx+150,by+95);
       x.fillStyle=C.sub; x.font=F(500,30); x.fillText(s[1],bx+150,by+145); x.textAlign='left';
     });
     // 목표 순위
-    const topN=Math.min(5,goals.length), boxH=150+topN*92;
+    const topN=Math.min(5,act.length), boxH=150+topN*92;
     _rr(x,60,1140,960,boxH,48); x.fillStyle=C.card; x.fill(); x.strokeStyle=C.border; x.lineWidth=2; x.stroke();
     x.fillStyle=C.text; x.font=F(800,40); x.fillText(ko?'🏆 목표 순위':'🏆 Top goals',110,1215);
-    [...goals].sort((a,b)=>pctVal(b)-pctVal(a)).slice(0,5).forEach((g,i)=>{
+    [...act].sort((a,b)=>pctVal(b)-pctVal(a)).slice(0,5).forEach((g,i)=>{
       const y=1295+i*92, col=getCAT_COLOR()[g.category]||hc[0], p=pctVal(g);
       x.fillStyle=C.text; x.font=F(700,34); x.fillText(_fit(x,g.title,660),110,y);
       x.textAlign='right'; x.fillStyle=col; x.font=F(800,36); x.fillText(p+'%',970,y); x.textAlign='left';
@@ -1273,9 +1289,9 @@ function lastLogDate(g){
   const ds=(g.logs||[]).map(l=>l&&l.date).filter(Boolean).sort();
   return ds.length?ds[ds.length-1]:'';
 }
-// 달성: 마지막 기록일 연도 / 미달성: 마감일 연도(없으면 생성 연도)
+// 달성: 마지막 기록일 연도 / 미달성: 마감일 연도(없으면 시작일 연도)
 function goalYear(g){
-  const cands=isDoneGoal(g)?[lastLogDate(g),g.createdAt,g.startAt,g.deadline]:[g.deadline,g.createdAt,g.startAt,lastLogDate(g)];
+  const cands=isDoneGoal(g)?[lastLogDate(g),g.startAt,g.createdAt,g.deadline]:[g.deadline,g.startAt,g.createdAt,lastLogDate(g)];
   for(const d of cands){
     const y=String(d||'').slice(0,4);
     if(/^\d{4}$/.test(y)) return y;
@@ -1348,7 +1364,7 @@ function renderRecord(){
   h+=`<div class="rec-sec-head"><div class="rec-sec-title">⏳ ${ko?'미달성':'Not yet achieved'}</div><div class="rec-sec-cnt" style="background:rgba(220,38,38,0.12);color:#dc2626">${pending.length}</div></div>`;
   h+=pending.length?pending.map(g=>recRow(g,false)).join(''):`<div class="rec-empty">${ko?'미달성 목표가 없어요 🎉':'Nothing left 🎉'}</div>`;
 
-  h+=`<div class="rec-note">${ko?'※ 달성은 마지막 기록일, 미달성은 마감일(없으면 생성일) 기준 연도로 분류돼요.':'※ Achieved goals are grouped by last log date; others by deadline (or creation date).'}</div>`;
+  h+=`<div class="rec-note">${ko?'※ 달성은 마지막 기록일, 미달성은 마감일(없으면 시작일) 기준 연도로 분류돼요.':'※ Achieved goals are grouped by last log date; others by deadline (or start date).'}</div>`;
   return h+`</div>`;
 }
 function selectRecYear(y){recYear=y;render();}
@@ -1608,16 +1624,19 @@ function scaleDown(){if(cardScale>SCALE_MIN){cardScale=Math.max(SCALE_MIN,cardSc
 
 /* ── Dashboard ── */
 function renderDash(){
-  const total=goals.length, done=goals.filter(isDoneGoal).length;
-  const avg=total?Math.round(goals.reduce((s,g)=>s+pctVal(g),0)/total):0;
-  const byCat=CATS.map(c=>({cat:c,items:goals.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
-  const sorted=[...goals].sort((a,b)=>pctVal(b)-pctVal(a));
+  const act=dashGoals();
+  const total=act.length, done=act.filter(isDoneGoal).length;
+  const avg=total?Math.round(act.reduce((s,g)=>s+pctVal(g),0)/total):0;
+  const byCat=CATS.map(c=>({cat:c,items:act.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
+  const sorted=[...act].sort((a,b)=>pctVal(b)-pctVal(a));
 
   const haenaemIdx = getHaenaemStage(avg);
   const haenaemSrc = getHaenaemImgs()[haenaemIdx];
   const haenaemMsg = getHaenaemMsg(avg);
   const isComplete = avg >= 100;
-  let h=`<div id="dash-main">`+backupBanner();
+  const dy=curDashYear();
+  let h=goals.length?`<div id="year-tab-bar">`+dashYears().map(y=>`<button class="year-chip${y===dy?' active':''}" onclick="selectDashYear('${y}')">${y}${lang==='ko'?'년':''}</button>`).join('')+`</div>`:'';
+  h+=`<div id="dash-main">`+backupBanner();
   // 오늘의 명언 카드
   if(!isQuoteDismissedToday()){
     const q=getTodayQuote();
@@ -1656,7 +1675,7 @@ function renderDash(){
     </div>`:''}
   </div>`;
 
-  if(!goals.length) return h+`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">${t("empty")}</div></div></div>`;
+  if(!total) return h+`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">${goals.length?(lang==='ko'?'아직 시작된 KPI가 없어요':'No KPIs have started yet'):t("empty")}</div></div></div>`;
 
   h+=`<button class="story-btn" onclick="makeStoryCard()">📸 ${lang==='ko'?'스토리 카드 만들기':'Create story card'}</button>`;
   h+=renderStreak();
@@ -1775,8 +1794,8 @@ function drawCharts(){
 function drawDonut(p=1){
   const canvas=document.getElementById('donut-chart');
   if(!canvas) return;
-  const ctx=canvas.getContext('2d');
-  const byCat=CATS.map(c=>({cat:c,items:goals.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
+  const ctx=canvas.getContext('2d'), act=dashGoals();
+  const byCat=CATS.map(c=>({cat:c,items:act.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
   if(!byCat.length) return;
   const W=canvas.width, H=canvas.height;
   const cx=W/2, cy=H/2, outerR=38, innerR=24;
@@ -2374,7 +2393,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261219103000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261231160000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
