@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261231210000 -->
+<!DOCTYPE html><!-- v20261231213000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -324,7 +324,8 @@
   .rec-row-top{display:flex;align-items:center;gap:10px;}
   .rec-info{flex:1;min-width:0;}
   .rec-title{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .rec-sub{font-size:11px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rec-sub{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.45;}
+  .rec-sub span{white-space:nowrap;}
   .rec-pct{font-size:15px;font-weight:800;flex-shrink:0;}
   .rec-badge{font-size:10px;font-weight:700;border-radius:5px;padding:1px 6px;flex-shrink:0;}
   .rec-bar{height:4px;background:var(--bar-track,#f0f0f0);border-radius:99px;overflow:hidden;margin-top:8px;}
@@ -1247,9 +1248,19 @@ function lastLogDate(g){
   const ds=(g.logs||[]).map(l=>l&&l.date).filter(Boolean).sort();
   return ds.length?ds[ds.length-1]:'';
 }
-// 달성: 마지막 기록일 연도 / 미달성: 마감일 연도(없으면 시작일 연도)
+// 실제 달성일: 기록을 날짜순으로 따라가며 목표에 처음 도달한 날 (누적형=합계, 감소형=측정값)
+function doneDate(g){
+  if(!isDoneGoal(g)) return '';
+  const tg=Number(g.target)||0, dn=isDown(g); let sum=0;
+  for(const l of [...(g.logs||[])].sort((a,b)=>logKey(a).localeCompare(logKey(b)))){
+    const v=Number(l.value)||0; sum=clean(sum+v);
+    if(l.date&&(dn?v<=tg:sum>=tg)) return l.date;
+  }
+  return lastLogDate(g);
+}
+// 달성: 실제 달성일 연도 / 미달성: 마감일 연도(없으면 시작일 연도)
 function goalYear(g){
-  const cands=isDoneGoal(g)?[lastLogDate(g),g.startAt,g.createdAt,g.deadline]:[g.deadline,g.startAt,g.createdAt,lastLogDate(g)];
+  const cands=isDoneGoal(g)?[doneDate(g),g.startAt,g.createdAt,g.deadline]:[g.deadline,g.startAt,g.createdAt,lastLogDate(g)];
   for(const d of cands){
     const y=String(d||'').slice(0,4);
     if(/^\d{4}$/.test(y)) return y;
@@ -1262,12 +1273,12 @@ function recRow(g,done){
   const color=catColor(), bg=catBg();
   let badge='', sub=`${catDisplay(g.category)} · ${progTxt(g)} ${esc(g.unit||'')}`;
   if(done){
-    const ld=lastLogDate(g);
-    if(ld) sub+=` · ${ko?'달성일 ':'Done '}${ld}`;
+    const ld=doneDate(g);
+    if(ld) sub+=` · <span>${ko?'달성일 ':'Done '}${esc(ld)}</span>`;
     badge=`<span class="rec-badge" style="background:rgba(5,150,105,0.14);color:#059669">${ko?'✓ 달성':'✓ Done'}</span>`;
   } else {
     const expired=g.deadline&&g.deadline<today();
-    if(g.deadline) sub+=` · ${ko?'마감 ':'Due '}${g.deadline}`;
+    if(g.deadline) sub+=` · <span>${ko?'마감 ':'Due '}${g.deadline}</span>`;
     badge=expired
       ?`<span class="rec-badge" style="background:rgba(220,38,38,0.12);color:#dc2626">${ko?'기한 종료':'Expired'}</span>`
       :`<span class="rec-badge" style="background:${bg};color:${color}">${ko?'진행중':'In progress'}</span>`;
@@ -1299,7 +1310,7 @@ function renderRecord(){
   h+=`<div id="rec-main">`;
 
   const items=byYear[recYear];
-  const achieved=items.filter(isDoneGoal).sort((a,b)=>lastLogDate(b).localeCompare(lastLogDate(a)));
+  const achieved=items.filter(isDoneGoal).sort((a,b)=>doneDate(b).localeCompare(doneDate(a)));
   const pending=items.filter(g=>!isDoneGoal(g)).sort((a,b)=>pctVal(b)-pctVal(a));
   const rate=items.length?pr(achieved.length/items.length*100):0;
 
@@ -1322,7 +1333,7 @@ function renderRecord(){
   h+=`<div class="rec-sec-head"><div class="rec-sec-title">⏳ ${ko?'미달성':'Not yet achieved'}</div><div class="rec-sec-cnt" style="background:rgba(220,38,38,0.12);color:#dc2626">${pending.length}</div></div>`;
   h+=pending.length?pending.map(g=>recRow(g,false)).join(''):`<div class="rec-empty">${ko?'미달성 목표가 없어요 🎉':'Nothing left 🎉'}</div>`;
 
-  h+=`<div class="rec-note">${ko?'※ 달성은 마지막 기록일, 미달성은 마감일(없으면 시작일) 기준 연도로 분류돼요.':'※ Achieved goals are grouped by last log date; others by deadline (or start date).'}</div>`;
+  h+=`<div class="rec-note">${ko?'※ 달성은 실제 달성일, 미달성은 마감일(없으면 시작일) 기준 연도로 분류돼요.':'※ Achieved goals are grouped by the date achieved; others by deadline (or start date).'}</div>`;
   return h+`</div>`;
 }
 function selectRecYear(y){recYear=y;render();}
@@ -2315,7 +2326,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261231210000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261231213000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
