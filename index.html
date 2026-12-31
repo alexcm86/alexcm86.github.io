@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261231190000 -->
+<!DOCTYPE html><!-- v20261231193000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -339,6 +339,7 @@
   .done-toggle b{color:var(--accent);}
   .done-toggle i{font-style:normal;font-size:9px;transition:transform .2s;}
   .done-toggle.open i{transform:rotate(180deg);}
+  .soon-head{font-size:12px;font-weight:700;color:var(--sub);margin:4px 4px 8px;}
   .all-done{text-align:center;padding:26px 0 18px;font-size:13px;color:var(--sub);}
   .kpi-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding-right:2px}
   .kpi-chips{display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap}
@@ -1697,13 +1698,16 @@ function renderList(){
   let list=filter==='전체'?[...goals]:goals.filter(g=>g.category===filter);
   if(sortMode==='pct') list=[...list].sort((a,b)=>pctVal(b)-pctVal(a));
   if(!list.length) return h+`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">${t('emptyList')}</div></div>`;
-  const ko=lang==='ko', pend=list.filter(g=>!isDoneGoal(g)), done=list.filter(isDoneGoal);
-  h+=`<div id="card-list"><div>`+(pend.length?pend.map(renderCard).join(''):`<div class="all-done">${ko?'🎉 진행 중인 목표가 없어요. 모두 달성!':'🎉 Nothing in progress. All achieved!'}</div>`)+`</div>`;
+  const ko=lang==='ko', done=list.filter(isDoneGoal), rest=list.filter(g=>!isDoneGoal(g));
+  // 순서: 진행 중 → 달성한 목표 버튼 → 시작 예정
+  const pend=rest.filter(g=>!isUpcoming(g)), soon=rest.filter(isUpcoming);
+  h+=`<div id="card-list"><div>`+(pend.length||!done.length?pend.map(renderCard).join(''):`<div class="all-done">${ko?'🎉 진행 중인 목표가 없어요. 모두 달성!':'🎉 Nothing in progress. All achieved!'}</div>`)+`</div>`;
   if(done.length){
     const n=done.length;
     h+=`<button class="done-toggle${showDone?' open':''}" id="done-toggle" aria-expanded="${showDone}" onclick="toggleDone()"><span>${ko?`✓ 달성한 목표 <b>${n}개</b> ${showDone?'숨기기':'보기'}`:`✓ ${showDone?'Hide':'Show'} <b>${n}</b> achieved`}</span><i>▼</i></button>`;
     if(showDone) h+=`<div>${done.map(renderCard).join('')}</div>`;
   }
+  if(soon.length) h+=`<div class="soon-head">${ko?`시작 예정 ${soon.length}개`:`Upcoming ${soon.length}`}</div><div>${soon.map(renderCard).join('')}</div>`;
   return h+`</div>`;
 }
 /* ── 달성한 목표 접기/펼치기 (앱을 새로 열면 항상 접힘) ── */
@@ -2273,7 +2277,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261231190000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261231193000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
