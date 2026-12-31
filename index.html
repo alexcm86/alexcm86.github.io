@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261231163000 -->
+<!DOCTYPE html><!-- v20261231170000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -1708,15 +1708,15 @@ function toggleSort(){
 let histYear = null; // 선택된 연도
 
 function renderHistory(){
-  // 모든 연도 추출 (createdAt + logs.date 기준)
+  // 모든 연도 추출 (goalYear + 기록이 있는 연도)
   const yearSet = new Set();
   goals.forEach(g=>{
-    if(g.createdAt) yearSet.add(g.createdAt.slice(0,4));
+    yearSet.add(goalYear(g));
     (g.logs||[]).forEach(l=>{ if(l.date) yearSet.add(l.date.slice(0,4)); });
   });
   const years=[...yearSet].sort((a,b)=>Number(b)-Number(a));
   const curYear=new Date().getFullYear().toString();
-  if(!histYear || !yearSet.has(histYear)) histYear = years[0]||curYear;
+  if(!histYear || !yearSet.has(histYear)) histYear = yearSet.has(curYear)?curYear:(years[0]||curYear);
   if(!years.length) years.push(curYear);
 
   if(!goals.length){
@@ -1732,11 +1732,11 @@ function renderHistory(){
 
   h+=`<div id="history-main">`;
 
-  // 선택 연도의 목표들 필터 (해당 연도에 생성되었거나 로그가 있는 것)
+  // 선택 연도의 목표들 필터 (대시보드·기록 탭과 같은 연도이거나, 그 해에 남긴 기록이 있는 것)
   const yrGoals = goals.filter(g=>{
-    const created = (g.createdAt||'').slice(0,4)===histYear;
+    const inYear = goalYear(g)===histYear;
     const hasLog = (g.logs||[]).some(l=>(l.date||'').slice(0,4)===histYear);
-    return created || hasLog;
+    return inYear || hasLog;
   });
 
   // 연도 요약 통계
@@ -2247,7 +2247,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261231163000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261231170000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
