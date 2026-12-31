@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261231170000 -->
+<!DOCTYPE html><!-- v20261231180000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -328,17 +328,22 @@
   .kpi-card.done{border-color:var(--accent);box-shadow:0 2px 12px rgba(0,0,0,0.15);}
   .card-inner{display:flex;align-items:center;padding:0 10px;height:var(--card-h,72px);gap:9px;}
 
-  /* Ring - CSS로 크기 제어, viewBox 고정 */
-  .ring-wrap{position:relative;flex-shrink:0;width:var(--ring,40px);height:var(--ring,40px);}
-  .ring-svg{width:100%;height:100%;transform:rotate(-90deg);}
-  .ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;}
-
+  /* 달성률 숫자 */
+  .kpi-pct{flex-shrink:0;min-width:var(--pct-w,67px);font-size:var(--fsP,23px);font-weight:800;letter-spacing:-0.8px;line-height:1;color:var(--text);white-space:nowrap;}
+  .kpi-pct.zero{color:var(--muted2);}
+  .kpi-pct small{font-size:.55em;font-weight:700;color:var(--sub);letter-spacing:0;margin-left:1px;}
+  /* 달성한 목표 접기 */
+  .done-toggle{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;margin:4px 0 10px;border-radius:14px;border:1.5px solid var(--border);background:var(--card);color:var(--sub);font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;}
+  .done-toggle b{color:var(--accent);}
+  .done-toggle i{font-style:normal;font-size:9px;transition:transform .2s;}
+  .done-toggle.open i{transform:rotate(180deg);}
+  .all-done{text-align:center;padding:26px 0 18px;font-size:13px;color:var(--sub);}
   .kpi-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding-right:2px}
   .kpi-chips{display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap}
   .cat-chip{font-weight:600;border-radius:4px;padding:1px 5px}
   .kpi-title{font-weight:700;line-height:1.3;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kpi-nums{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .kpi-bar-wrap{height:3px;background:var(--bar-track,#f0f0f0);border-radius:99px;overflow:hidden;margin-top:2px}
+  .kpi-bar-wrap{height:5px;background:var(--bar-track,#f0f0f0);border-radius:99px;overflow:hidden;margin-top:2px}
   .kpi-bar-fill{height:100%;border-radius:99px}
   .done-badge{position:absolute;top:6px;right:8px;background:linear-gradient(135deg,#f5a623,#fbbf24);color:#fff;font-weight:700;border-radius:5px;padding:1px 5px;line-height:1.4;}
   .drag-handle{flex-shrink:0;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:4px;cursor:grab;opacity:0.3;touch-action:none}
@@ -362,7 +367,7 @@
   .cat-label{font-size:13px;font-weight:700;width:60px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bar-track{flex:1;height:8px;background:var(--bar-track,#f0f0f0);border-radius:99px;overflow:hidden}
   .bar-fill{height:100%;border-radius:99px;transition:width 0.5s ease;filter:brightness(1.05);}
-  .bar-pct{font-size:13px;font-weight:700;color:var(--accent);width:36px;text-align:right}
+  .bar-pct{font-size:13px;font-weight:700;color:var(--accent);min-width:46px;text-align:right;white-space:nowrap}
   #dash-main{flex:1;overflow-y:auto;padding-bottom:calc(130px + var(--safe-bottom))}
 
   /* Top KPI list in dash */
@@ -458,6 +463,7 @@
   .year-chip.active{background:var(--accent-bg);border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-border);color:var(--accent2)}
   @keyframes fadeIn{from{opacity:0}to{opacity:1}}
   @keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes toastUp{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
   @keyframes slideUpB{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
 
   /* 공유 바텀시트 */
@@ -511,7 +517,7 @@
   body.capturing *,body.capturing *::before,body.capturing *::after{animation:none!important;transition:none!important;}
   @media (prefers-reduced-motion:reduce){.fl-emoji,.fl-glow,.fl-spark,.wk-pop,.wk-chk path,.wk-link,.wk-today-done,.wk-today-wait{animation:none!important}}
   /* 되돌리기 토스트 */
-  #undo-toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);z-index:150;background:#1f2430;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.3);animation:slideUp .2s ease;max-width:calc(100% - 28px);white-space:nowrap;}
+  #undo-toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);z-index:150;background:#1f2430;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.3);animation:toastUp .2s ease;max-width:calc(100% - 28px);white-space:nowrap;}
   #undo-toast button{border:none;background:rgba(255,255,255,0.16);color:#ffd166;font-weight:800;font-size:13px;font-family:inherit;border-radius:9px;padding:6px 12px;cursor:pointer;}
   /* 백업 리마인더 */
   .backup-banner{display:flex;align-items:center;gap:8px;background:var(--accent-bg);border:1px solid var(--accent-border);border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:11px;color:var(--text);flex-shrink:0;}
@@ -673,11 +679,12 @@ function catPalette(){
   if(_catCache.theme!==theme){
     const cs=getComputedStyle(document.body), color=cs.getPropertyValue('--accent').trim()||'#4248cc';
     const dark=['dark','midnight','military'].includes(theme);
-    _catCache={theme,color,bg:mixColor(color,cs.getPropertyValue('--card').trim()||'#ffffff',dark?0.2:0.12)};
+    _catCache={theme,color,bar:mixColor(color,cs.getPropertyValue('--card').trim()||'#ffffff',dark?0.75:0.62),bg:mixColor(color,cs.getPropertyValue('--card').trim()||'#ffffff',dark?0.2:0.12)};
   }
   return _catCache;
 }
 function catColor(){return catPalette().color;}
+function catBar(){return catPalette().bar;} // 게이지(막대·링) 전용: 글자색보다 연하게
 function catBg(){return catPalette().bg;}
 
 // ── 오늘의 명언 (83개, 한/영) ──────────────────────
@@ -934,10 +941,15 @@ function dashGoals(){
 }
 function selectDashYear(y){dashYear=y;render();}
 function isDown(g){return !!g&&g.type==='down';}
+// 퍼센트 공용 반올림: 소수점 1자리(0이면 생략). 100% 미만은 반올림돼도 99.9%까지만
+function pr(v){const x=Math.round(v*10)/10;return v<100?Math.min(99.9,x):x;}
+function avgPct(list){return list.length?pr(list.reduce((s,g)=>s+pctVal(g),0)/list.length):0;}
+// 정수는 크게, 소수점과 %는 작게
+function pctHtml(v,fix){const [a,b]=(fix?v.toFixed(1):String(v)).split('.');return `${a}<small>${b?'.'+b:''}%</small>`;}
 function pctVal(g){
   const c=Number(g.current)||0,t=Number(g.target)||0;
-  if(isDown(g)){const s=Number(g.startVal)||0;if(s<=t)return 0;return Math.max(0,Math.round((s-c)/(s-t)*100));}
-  return t>0?Math.round((c/t)*100):0;
+  if(isDown(g)){const s=Number(g.startVal)||0;if(s<=t)return 0;return pr(Math.max(0,(s-c)/(s-t)*100));}
+  return t>0?pr(c/t*100):0;
 }
 // 현재값 재계산: 누적형=합계, 감소형=가장 최근 기록값(없으면 시작값)
 function recalc(g){
@@ -959,7 +971,7 @@ function paceInfo(g){
   if(!st||!dl||td<st||td>dl) return null;
   const total=Math.round((dl-st)/86400000)+1, el=Math.round((td-st)/86400000)+1;
   if(total<=0||el<3) return null; // 초반 3일은 예측 불안정
-  const proj=Math.round(pctVal(g)*total/el);
+  const proj=pr(pctVal(g)*total/el);
   return {proj:Math.min(proj,999),ok:proj>=100};
 }
 function paceChip(g){
@@ -1111,7 +1123,7 @@ async function makeStoryCard(){
     const C={bg:v('--bg')||'#ecedf8',card:v('--card')||'#fff',text:v('--text')||'#111',sub:v('--sub')||'#666',track:v('--bar-track')||'#eee',border:v('--border')||'#ddd'};
     const hc=(v('--header-bg').match(/#[0-9a-f]{3,8}/gi))||[v('--accent2')||'#4f46e5',v('--accent3')||'#7c3aed'];
     try{if(document.fonts&&document.fonts.ready) await document.fonts.ready;}catch(e){}
-    const avg=Math.round(act.reduce((s,g)=>s+pctVal(g),0)/act.length);
+    const avg=avgPct(act);
     const done=act.filter(isDoneGoal).length, st=streakInfo(logDayMap());
     const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
     const x=cv.getContext('2d'), F=(w,sz)=>`${w} ${sz}px 'Noto Sans KR', sans-serif`;
@@ -1141,7 +1153,7 @@ async function makeStoryCard(){
       x.fillStyle=C.text; x.font=F(700,34); x.fillText(_fit(x,g.title,660),110,y);
       x.textAlign='right'; x.fillStyle=col; x.font=F(800,36); x.fillText(p+'%',970,y); x.textAlign='left';
       _rr(x,110,y+20,860,14,7); x.fillStyle=C.track; x.fill();
-      if(p>0){_rr(x,110,y+20,Math.max(14,860*Math.min(100,p)/100),14,7); x.fillStyle=col; x.fill();}
+      if(p>0){_rr(x,110,y+20,Math.max(14,860*Math.min(100,p)/100),14,7); x.fillStyle=catBar(); x.fill();}
     });
     // 푸터
     x.textAlign='center'; x.fillStyle=C.sub; x.font=F(600,32);
@@ -1216,7 +1228,7 @@ function recRow(g,done){
       ${badge}
       <div class="rec-pct" style="color:${color}">${p}%</div>
     </div>
-    <div class="rec-bar"><div class="rec-bar-fill" style="width:${disp}%;background:${color}"></div></div>
+    <div class="rec-bar"><div class="rec-bar-fill" style="width:${disp}%;background:${catBar()}"></div></div>
   </div>`;
 }
 function renderRecord(){
@@ -1236,7 +1248,7 @@ function renderRecord(){
   const items=byYear[recYear];
   const achieved=items.filter(isDoneGoal).sort((a,b)=>lastLogDate(b).localeCompare(lastLogDate(a)));
   const pending=items.filter(g=>!isDoneGoal(g)).sort((a,b)=>pctVal(b)-pctVal(a));
-  const rate=items.length?Math.round(achieved.length/items.length*100):0;
+  const rate=items.length?pr(achieved.length/items.length*100):0;
 
   h+=`<div class="year-stats">
     <div class="ys-card"><div class="ys-val">${items.length}${ko?'<sub>개</sub>':''}</div><div class="ys-label">${ko?'전체 목표':'Total'}</div></div>
@@ -1248,7 +1260,7 @@ function renderRecord(){
       <div style="font-size:12px;font-weight:700;color:var(--sub)">${recYear}${ko?'년 달성률':' achievement rate'}</div>
       <div style="font-size:16px;font-weight:800;color:var(--accent)"><span data-count="${rate}">${rate}</span>%</div>
     </div>
-    <div class="bar-track"><div class="bar-fill" style="width:${rate}%;background:linear-gradient(90deg,#059669,#34d399)"></div></div>
+    <div class="bar-track"><div class="bar-fill" style="width:${rate}%;background:linear-gradient(90deg,#56b897,#86dcbe)"></div></div>
   </div>`;
 
   h+=`<div class="rec-sec-head"><div class="rec-sec-title">✅ ${ko?'달성':'Achieved'}</div><div class="rec-sec-cnt" style="background:rgba(5,150,105,0.14);color:#059669">${achieved.length}</div></div>`;
@@ -1482,19 +1494,20 @@ function switchView(v){
 /* ── Scale ── */
 function applyScale(){
   const ratio=(cardScale-SCALE_MIN)/(SCALE_MAX-SCALE_MIN);
-  const h=Math.round(38+(72-38)*ratio);
+  const h=Math.round(45+(72-45)*ratio);
   const actH=Math.round(22+(32-22)*ratio);
   const fs=Math.max(9,Math.round(13*cardScale/100));
   const fsS=Math.max(8,Math.round(11*cardScale/100));
   const fsXS=Math.max(7,Math.round(10*cardScale/100));
-  const ring=Math.max(28,Math.round(44*cardScale/100));
+  const fsP=Math.max(15,Math.round(23*cardScale/100));
   const r=document.documentElement;
   r.style.setProperty('--card-h',h+'px');
   r.style.setProperty('--act-h',actH+'px');
   r.style.setProperty('--fs',fs+'px');
   r.style.setProperty('--fsS',fsS+'px');
   r.style.setProperty('--fsXS',fsXS+'px');
-  r.style.setProperty('--ring',ring+'px');
+  r.style.setProperty('--fsP',fsP+'px');
+  r.style.setProperty('--pct-w',Math.round(fsP*2.9)+'px');
   const lbl=document.getElementById('size-label');
   if(lbl) lbl.textContent=cardScale+'%';
 }
@@ -1505,7 +1518,7 @@ function scaleDown(){if(cardScale>SCALE_MIN){cardScale=Math.max(SCALE_MIN,cardSc
 function renderDash(){
   const act=dashGoals();
   const total=act.length, done=act.filter(isDoneGoal).length;
-  const avg=total?Math.round(act.reduce((s,g)=>s+pctVal(g),0)/total):0;
+  const avg=avgPct(act);
   const byCat=CATS.map(c=>({cat:c,items:act.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
   const sorted=[...act].sort((a,b)=>pctVal(b)-pctVal(a));
 
@@ -1543,7 +1556,7 @@ function renderDash(){
       <div style="font-size:12px;color:var(--sub);text-align:left">${t("avgPct")}</div>
       <div class="stat-val" style="font-size:36px;justify-content:flex-start;color:var(--text)"><span data-count="${avg}">${avg}</span><sub style="font-size:16px;color:var(--sub)">%</sub></div>
       <div style="height:6px;background:var(--bar-track,#f0f0f0);border-radius:99px;overflow:hidden;margin-top:4px">
-        <div class="anim-bar" style="height:100%;width:${Math.min(100,avg)}%;background:${theme==='stone'?(avg>=100?'linear-gradient(90deg,#57534e,#78716c)':avg>=60?'linear-gradient(90deg,#44403c,#6b6560)':'linear-gradient(90deg,#a8a29e,#78716c)'):(avg>=100?'linear-gradient(90deg,#f5a623,#fbbf24)':avg>=60?'linear-gradient(90deg,#059669,#34d399)':'linear-gradient(90deg,var(--accent),var(--accent2))')};border-radius:99px;transition:width 0.6s ease"></div>
+        <div class="anim-bar" style="height:100%;width:${Math.min(100,avg)}%;background:${theme==='stone'?(avg>=100?'linear-gradient(90deg,#57534e,#78716c)':avg>=60?'linear-gradient(90deg,#7c7770,#a09a93)':'linear-gradient(90deg,#a8a29e,#78716c)'):(avg>=100?'linear-gradient(90deg,#f5a623,#fbbf24)':avg>=60?'linear-gradient(90deg,#56b897,#86dcbe)':catBar())};border-radius:99px;transition:width 0.6s ease"></div>
       </div>
       <div style="font-size:11px;font-weight:600;color:${theme==='stone'?(avg>=100?'#57534e':avg>=60?'#44403c':'var(--accent)'):(avg>=100?'#f5a623':avg>=60?'#059669':'var(--accent)')};margin-top:2px">${haenaemMsg}</div>
     </div>
@@ -1561,18 +1574,18 @@ function renderDash(){
       <div style="position:relative;flex-shrink:0">
         <canvas id="donut-chart" width="90" height="90"></canvas>
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
-          <div style="font-size:16px;font-weight:800;color:var(--text);line-height:1"><span data-count="${avg}">${avg}</span>%</div>
+          <div style="font-size:${String(avg).length>4?12:14}px;font-weight:800;color:var(--text);line-height:1"><span data-count="${avg}">${avg}</span>%</div>
           <div style="font-size:10px;color:var(--sub);margin-top:2px">${t("avg")}</div>
         </div>
       </div>
       <div style="flex:1">${byCat.map(({cat,items})=>{
-        const a=Math.round(items.reduce((s,g)=>s+pctVal(g),0)/items.length);
+        const a=avgPct(items);
         return `<div class="cat-row" style="margin-bottom:6px">
           ${lang==='ko'
             ? `<div class="cat-label" style="color:${catColor()}">${catDisplay(cat)}</div>`
             : `<div style="width:8px;height:8px;border-radius:50%;background:${catColor()};flex-shrink:0"></div><div style="font-size:10px;font-weight:700;color:${catColor()};width:52px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${catDisplay(cat)}</div>`
           }
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,a)}%;background:${catColor()}"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,a)}%;background:${catBar()}"></div></div>
           <div class="bar-pct">${a}%</div>
         </div>`;
       }).join('')}</div>
@@ -1589,7 +1602,7 @@ function renderDash(){
     h+=`<div class="cat-row">
       <div style="width:22px;text-align:center;flex-shrink:0;font-size:15px">${rank}</div>
       <div class="cat-label" style="color:${color};width:auto;flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div>
-      <div class="bar-track" style="max-width:120px"><div class="bar-fill" style="width:${Math.min(100,p)}%;background:${color}"></div></div>
+      <div class="bar-track" style="max-width:120px"><div class="bar-fill" style="width:${Math.min(100,p)}%;background:${catBar()}"></div></div>
       <div class="bar-pct" style="color:${color};font-weight:800">${p}%</div>
     </div>`;
   });
@@ -1617,17 +1630,17 @@ function animateIn(root){
 function countUp(el){
   const to=Number(el.dataset.count)||0, t0=performance.now(), D=850;
   el.textContent='0';
-  const step=now=>{const k=Math.max(0,Math.min(1,(now-t0)/D));el.textContent=String(Math.round(to*(1-Math.pow(1-k,3))));if(k<1&&el.isConnected)requestAnimationFrame(step);};
+  const step=now=>{const k=Math.max(0,Math.min(1,(now-t0)/D));const v=to*(1-Math.pow(1-k,3));el.textContent=k>=1?String(to):(to%1?v.toFixed(1):String(Math.round(v)));if(k<1&&el.isConnected)requestAnimationFrame(step);};
   requestAnimationFrame(step);
 }
 
 /* ── 목록 애니메이션: 탭 진입 시 전체, 기록 후엔 바뀐 카드만 이전값→새값 ── */
 let _listPrev={}, _listAnimAll=true;
-function countFromTo(el,from,to,delay,suffix){
-  const D=800; let t0=null;
-  el.textContent=from+suffix;
-  const step=now=>{if(t0===null)t0=now+delay;const k=Math.max(0,Math.min(1,(now-t0)/D));
-    el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)))+suffix;if(k<1&&el.isConnected)requestAnimationFrame(step);};
+function countFromTo(el,from,to,delay){
+  const D=800, dec=!!(to%1); let t0=null;
+  el.innerHTML=pctHtml(from);
+  const step=now=>{if(t0===null)t0=now+delay;const k=Math.max(0,Math.min(1,(now-t0)/D)), v=from+(to-from)*(1-Math.pow(1-k,3));
+    el.innerHTML=k<=0?pctHtml(from):k>=1?pctHtml(to):pctHtml(dec?v:Math.round(v),dec);if(k<1&&el.isConnected)requestAnimationFrame(step);};
   requestAnimationFrame(step);
 }
 function animateList(root){
@@ -1640,19 +1653,17 @@ function animateList(root){
     const to=pctVal(g); const from=all?0:(prev[g.id]==null?to:prev[g.id]);
     _listPrev[g.id]=to;
     if(rm||from===to) return;
-    const bar=card.querySelector('.kpi-bar-fill'), ring=card.querySelector('.list-ring'), lbl=card.querySelector('.ring-label');
-    const tot=2*Math.PI*18, fD=Math.min(100,Math.max(0,from)), delay=all?Math.min(i,8)*55:120;
+    const bar=card.querySelector('.kpi-bar-fill'), lbl=card.querySelector('.kpi-pct');
+    const fD=Math.min(100,Math.max(0,from)), delay=all?Math.min(i,8)*55:120;
     if(bar){bar.dataset.w=bar.style.width;bar.style.transition='none';bar.style.width=fD+'%';}
-    if(ring){ring.dataset.o=ring.getAttribute('stroke-dashoffset');ring.style.transition='none';ring.style.strokeDashoffset=(tot*(1-fD/100)).toFixed(1);}
-    if(lbl) countFromTo(lbl,from,to,delay,'%');
+    if(lbl) countFromTo(lbl,from,to,delay);
     if(!all) card.animate&&card.animate([{transform:'scale(1)'},{transform:'scale(1.025)'},{transform:'scale(1)'}],{duration:450,delay:delay,easing:'ease-out'});
-    jobs.push({bar,ring,delay});
+    jobs.push({bar,delay});
   });
   if(!jobs.length) return;
   void root.offsetWidth;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>jobs.forEach(({bar,ring,delay})=>{
+  requestAnimationFrame(()=>requestAnimationFrame(()=>jobs.forEach(({bar,delay})=>{
     if(bar){bar.style.transition=`width .85s ${ANIM_EASE} ${delay}ms`;bar.style.width=bar.dataset.w;}
-    if(ring){ring.style.transition=`stroke-dashoffset .9s ${ANIM_EASE} ${delay}ms`;ring.style.strokeDashoffset=ring.dataset.o;}
   })));
 }
 
@@ -1669,12 +1680,12 @@ function drawDonut(p=1){
   const canvas=document.getElementById('donut-chart');
   if(!canvas) return;
   const act=dashGoals(); if(!act.length) return;
-  const avg=Math.min(100,Math.max(0,Math.round(act.reduce((s,g)=>s+pctVal(g),0)/act.length)));
+  const avg=Math.min(100,Math.max(0,avgPct(act)));
   const ctx=canvas.getContext('2d'), W=canvas.width, H=canvas.height, st=-Math.PI/2;
   const arc=(to,col)=>{ctx.beginPath();ctx.arc(W/2,H/2,31,st,st+to*2*Math.PI);ctx.lineWidth=14;ctx.strokeStyle=col;ctx.stroke();};
   ctx.clearRect(0,0,W,H);
   arc(1,getRingTrackColor());
-  if(avg>0&&p>0) arc(avg/100*p,catColor());
+  if(avg>0&&p>0) arc(avg/100*p,catBar());
 }
 
 
@@ -1692,7 +1703,35 @@ function renderList(){
   let list=filter==='전체'?[...goals]:goals.filter(g=>g.category===filter);
   if(sortMode==='pct') list=[...list].sort((a,b)=>pctVal(b)-pctVal(a));
   if(!list.length) return h+`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">${t('emptyList')}</div></div>`;
-  return h+`<div id="card-list">`+list.map(renderCard).join('')+`</div>`;
+  const ko=lang==='ko', pend=list.filter(g=>!isDoneGoal(g)), done=list.filter(isDoneGoal);
+  h+=`<div id="card-list"><div>`+(pend.length?pend.map(renderCard).join(''):`<div class="all-done">${ko?'🎉 진행 중인 목표가 없어요. 모두 달성!':'🎉 Nothing in progress. All achieved!'}</div>`)+`</div>`;
+  if(done.length){
+    const n=done.length;
+    h+=`<button class="done-toggle${showDone?' open':''}" id="done-toggle" aria-expanded="${showDone}" onclick="toggleDone()"><span>${ko?`✓ 달성한 목표 <b>${n}개</b> ${showDone?'숨기기':'보기'}`:`✓ ${showDone?'Hide':'Show'} <b>${n}</b> achieved`}</span><i>▼</i></button>`;
+    if(showDone) h+=`<div>${done.map(renderCard).join('')}</div>`;
+  }
+  return h+`</div>`;
+}
+/* ── 달성한 목표 접기/펼치기 (앱을 새로 열면 항상 접힘) ── */
+let showDone=false;
+function toggleDone(open){
+  const top=document.getElementById('card-list')?.scrollTop||0;
+  showDone=open===undefined?!showDone:open;
+  render();
+  const list=document.getElementById('card-list'), btn=document.getElementById('done-toggle');
+  if(!list) return;
+  list.scrollTop=top;
+  if(showDone&&btn) list.scrollTo({top:btn.offsetTop-list.offsetTop-6,behavior:reducedMotion()?'auto':'smooth'});
+}
+// 기록으로 막 달성한 카드가 접힌 목록으로 옮겨졌음을 안내
+function doneToast(g){
+  if(_undoStack.length) return; // 삭제 되돌리기 안내가 떠 있으면 방해하지 않음
+  hideUndo();
+  const ko=lang==='ko', el=document.createElement('div'); el.id='undo-toast';
+  el.innerHTML=`<span style="overflow:hidden;text-overflow:ellipsis">🎉 ${esc(g.title)} ${ko?'달성!':'achieved!'}</span><button>${ko?'보기':'View'}</button>`;
+  el.querySelector('button').onclick=()=>{hideUndo();if(view!=='list') switchView('list');toggleDone(true);};
+  document.body.appendChild(el);
+  _undoTimer=setTimeout(hideUndo,5000);
 }
 function setFilter(c){filter=c;_listAnimAll=true;render();}
 function toggleSort(){
@@ -1773,16 +1812,16 @@ function renderHistory(){
         <div style="font-size:14px;min-width:22px;text-align:center;flex-shrink:0">${rankLabel}</div>
         <svg width="34" height="34" viewBox="0 0 34 34" style="flex-shrink:0;transform:rotate(-90deg)">
           <circle cx="17" cy="17" r="14" fill="none" stroke="${bg}" stroke-width="4"/>
-          <circle class="anim-ring" cx="17" cy="17" r="14" fill="none" stroke="${color}" stroke-width="4"
+          <circle class="anim-ring" cx="17" cy="17" r="14" fill="none" stroke="${catBar()}" stroke-width="4"
             stroke-dasharray="${dashTot.toFixed(1)}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
         </svg>
         <div style="flex:1;min-width:0">
           <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div>
           <div style="height:4px;background:var(--bar-track,#f0f0f0);border-radius:99px;overflow:hidden;margin-top:4px">
-            <div class="anim-bar" style="height:100%;width:${disp}%;background:${color};border-radius:99px"></div>
+            <div class="anim-bar" style="height:100%;width:${disp}%;background:${catBar()};border-radius:99px"></div>
           </div>
         </div>
-        <div style="font-size:13px;font-weight:800;color:${color};min-width:36px;text-align:right;flex-shrink:0">${p}%</div>
+        <div style="font-size:13px;font-weight:800;color:${color};min-width:46px;text-align:right;flex-shrink:0">${p}%</div>
       </div>`;
     }).join('')}
     </div>
@@ -1792,7 +1831,7 @@ function renderHistory(){
   const byCat = CATS_KO.map(c=>({cat:c, items:yrGoals.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
   byCat.forEach(({cat,items})=>{
     const catDone=items.filter(isDoneGoal).length;
-    const catAvg=Math.round(items.reduce((s,g)=>s+pctVal(g),0)/items.length);
+    const catAvg=avgPct(items);
     h+=`<div style="margin-bottom:14px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
         <div style="width:8px;height:8px;border-radius:50%;background:${catColor()};flex-shrink:0"></div>
@@ -1809,7 +1848,7 @@ function renderHistory(){
           <div style="flex-shrink:0">
             <svg width="32" height="32" viewBox="0 0 44 44" style="transform:rotate(-90deg)">
               <circle cx="22" cy="22" r="18" fill="none" stroke="${ringTrackColor}" stroke-width="4"/>
-              <circle class="anim-ring" cx="22" cy="22" r="18" fill="none" stroke="${color}" stroke-width="4"
+              <circle class="anim-ring" cx="22" cy="22" r="18" fill="none" stroke="${catBar()}" stroke-width="4"
                 stroke-dasharray="${(2*Math.PI*18).toFixed(1)}"
                 stroke-dashoffset="${(2*Math.PI*18*(1-disp/100)).toFixed(1)}"
                 stroke-linecap="round"/>
@@ -1824,7 +1863,7 @@ function renderHistory(){
         </div>
         <div class="hist-goal-body" id="${gid}">
           <div class="hist-mini-bar">
-            <div class="hist-mini-fill" style="width:${disp}%;background:${color}"></div>
+            <div class="hist-mini-fill" style="width:${disp}%;background:${catBar()}"></div>
           </div>
           <div style="font-size:10px;color:var(--sub);margin-bottom:8px">
             ${g.deadline?(lang==='ko'?'마감: ':'Due: ')+g.deadline+' · ':''}
@@ -1869,7 +1908,7 @@ function toggleHistGoal(id){
 function renderCard(g){
   const p=pctVal(g), dispPct=Math.min(100,p);
   const color=catColor(), bg=catBg();
-  const done=p>=100;
+  const done=isDoneGoal(g);
   let dday='';
   const todayStr=_todayCache||today();
   // 시작일이 미래면 "N일 후 시작" 표시
@@ -1881,30 +1920,18 @@ function renderCard(g){
     const col=diff<7?'#dc2626':'var(--muted2)';
     dday=`<span style="font-size:var(--fsXS,9px);color:${col}">${diff>0?'D-'+diff:diff===0?(lang==='ko'?'오늘':'Today'):'D+'+Math.abs(diff)}</span>`;
   }
-  // SVG ring: viewBox 고정(0 0 44 44), CSS로 크기 제어 → 깨짐 없음
-  const dashTotal=2*Math.PI*18;
-  const dashOffset=(dashTotal*(1-dispPct/100)).toFixed(1);
-  const ringTrackColor=getRingTrackColor();
-  const ring=`<svg class="ring-svg" viewBox="0 0 44 44">
-    <circle cx="22" cy="22" r="18" fill="none" stroke="${ringTrackColor}" stroke-width="3.5"/>
-    <circle class="list-ring" cx="22" cy="22" r="18" fill="none" stroke="${color}" stroke-width="3.5"
-      stroke-dasharray="${dashTotal.toFixed(1)}" stroke-dashoffset="${dashOffset}" stroke-linecap="round"/>
-  </svg>`;
   const handle=sortMode==='manual'?`<div class="drag-handle"><div></div><div></div><div></div></div>`:'';
   return `<div class="kpi-card${done?' done':''}" data-id="${g.id}" draggable="${sortMode==='manual'}">
     ${done?`<div class="done-badge" style="font-size:var(--fsXS,9px)">${lang==='ko'?'✓달성':'✓Done'}</div>`:''}
     <div class="card-inner">
-      <div class="ring-wrap">
-        ${ring}
-        <div class="ring-label" style="font-size:var(--fsXS,9px);color:${color}">${p}%</div>
-      </div>
+      <div class="kpi-pct${p===0?' zero':''}">${pctHtml(p)}</div>
       <div class="kpi-body">
         <div class="kpi-chips">
           <span class="cat-chip" style="background:${bg};color:${color};font-size:var(--fsXS,9px)">${catDisplay(g.category)}</span>${dday}${paceChip(g)}
         </div>
         <div class="kpi-title" style="font-size:var(--fs,13px)">${esc(g.title)}</div>
         <div class="kpi-nums" style="font-size:var(--fsS,11px)">${progTxt(g)} ${esc(g.unit||"")}${(()=>{
-          if(p>=100) return '';
+          if(done) return '';
           const remaining=isDown(g)?Number(g.current)-Number(g.target):Number(g.target)-Number(g.current);
           if(remaining<=0) return '';
           const now=parseLocalDate(todayStr);
@@ -1931,7 +1958,7 @@ function renderCard(g){
             : (isDaily?`${ar}${perDayFmt}${unit}/day needed`:`${ar}${perDayFmt}${unit} needed this month`);
           return ` <span style="color:${color};font-weight:700;font-size:var(--fsXS,9px);opacity:0.85">(${hint})</span>`;
         })()}</div>
-        <div class="kpi-bar-wrap"><div class="kpi-bar-fill" style="width:${dispPct}%;background:${color}"></div></div>
+        <div class="kpi-bar-wrap"><div class="kpi-bar-fill" style="width:${dispPct}%;background:${catBar()}"></div></div>
       </div>
       ${handle}
     </div>
@@ -1949,33 +1976,34 @@ function initDrag(){
   if(sortMode!=='manual') return;
   const list=document.getElementById('card-list');
   if(!list) return;
-  let dragging=null, placeholder=null;
+  let dragging=null, placeholder=null, box=null;
   function getCard(el){while(el&&!el.classList.contains('kpi-card'))el=el.parentElement;return el;}
-  function cards(){return[...list.querySelectorAll('.kpi-card')];}
+  function cards(){return[...box.querySelectorAll('.kpi-card')];}
   list.addEventListener('touchstart',e=>{
     const h=e.target.closest('.drag-handle');
     if(!h) return;
     e.preventDefault();
     dragging=getCard(h); if(!dragging) return;
+    box=dragging.parentElement;
     dragging.style.opacity='0.5';
     placeholder=document.createElement('div');
     placeholder.style.cssText=`height:${dragging.offsetHeight}px;margin-bottom:6px;border-radius:12px;background:var(--accent-bg);border:2px dashed var(--accent)`;
-    list.insertBefore(placeholder,dragging.nextSibling);
+    box.insertBefore(placeholder,dragging.nextSibling);
   },{passive:false});
   list.addEventListener('touchmove',e=>{
     if(!dragging) return; e.preventDefault();
     const y=e.touches[0].clientY;
-    dragging.style.cssText=`opacity:0.5;position:fixed;width:${list.offsetWidth}px;left:${list.getBoundingClientRect().left}px;top:${y-40}px;z-index:999`;
+    dragging.style.cssText=`opacity:0.5;position:fixed;width:${box.offsetWidth}px;left:${box.getBoundingClientRect().left}px;top:${y-40}px;z-index:999`;
     const els=cards().filter(c=>c!==dragging);
     for(const c of els){
       const mid=c.getBoundingClientRect().top+c.offsetHeight/2;
-      if(y<mid){list.insertBefore(placeholder,c);break;}
-      else if(c===els[els.length-1]) list.appendChild(placeholder);
+      if(y<mid){box.insertBefore(placeholder,c);break;}
+      else if(c===els[els.length-1]) box.appendChild(placeholder);
     }
   },{passive:false});
   list.addEventListener('touchend',e=>{
     if(!dragging) return;
-    dragging.style.cssText=''; list.insertBefore(dragging,placeholder); placeholder.remove();
+    dragging.style.cssText=''; box.insertBefore(dragging,placeholder); placeholder.remove();
     const order=cards().map(c=>c.dataset.id);
     const slots=[];goals.forEach((g,i)=>{if(order.includes(g.id))slots.push(i);});
     const moved=order.map(id=>goals.find(g=>g.id===id)).filter(Boolean);
@@ -2129,9 +2157,11 @@ function saveLog(id){
   const logDate=document.getElementById('l-date')?.value||today();
   const nowT=new Date();
   const logTime=String(nowT.getHours()).padStart(2,'0')+':'+String(nowT.getMinutes()).padStart(2,'0')+':'+String(nowT.getSeconds()).padStart(2,'0');
+  const wasDone=isDoneGoal(goals[i]);
   goals[i].logs.push({date:logDate,time:logTime,value:val,note});
   recalc(goals[i]);
   save();closeModal();render();
+  if(!wasDone&&isDoneGoal(goals[i])&&!showDone) doneToast(goals[i]);
 }
 function editLog(gid,idx){
   const g=goals.find(x=>x.id===gid);
@@ -2247,7 +2277,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261231170000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261231180000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
