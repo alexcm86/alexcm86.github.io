@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261231160000 -->
+<!DOCTYPE html><!-- v20261231163000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -242,7 +242,7 @@
     --todo-tag-color:#78716c;
     --row-divider:#e7e5e4;
   }
-  /* 클라우드 테마 (무채 블루그레이, 캐릭터 없음) */
+  /* 클라우드 테마 (무채 블루그레이) */
   body.theme-cloud{
     --bg:#eef2f6;--card:#ffffff;--border:#d9e1ea;
     --text:#1f2a37;--sub:#64748b;--mute:#cbd5e1;
@@ -348,7 +348,7 @@
   .kpi-actions{display:flex;border-top:1px solid var(--divider,#f5f5f5);}
   .act-btn{flex:1;border:none;background:transparent;font-family:inherit;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
   .act-btn+.act-btn{border-left:1px solid var(--divider,#f5f5f5)}
-  .act-log{color:#fff;flex:2}.act-hist{color:var(--sub)}.act-edit{color:var(--sub)}.act-del{color:var(--red)}
+  .act-log{color:var(--sub)}.act-hist{color:var(--sub)}.act-edit{color:var(--sub)}.act-del{color:var(--red)}
 
   /* Dashboard */
   .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
@@ -575,103 +575,10 @@
 <button id="fab" onclick="openAddModal()">+</button>
 
 <script>
-const HAENAEM_IMGS = [
-  'https://alexcm86.github.io/1.png', // S1 새싹 (0~19%)
-  'https://alexcm86.github.io/2.png', // S2 미소 (20~39%)
-  'https://alexcm86.github.io/3.png', // S3 손 흔들기 (40~59%)
-  'https://alexcm86.github.io/4.png', // S4 윙크 응원 (60~79%)
-  'https://alexcm86.github.io/5.png', // S5 파이팅 만세 (80~99%)
-  'https://alexcm86.github.io/6.png', // S6 꽃 만개 (100%)
-];
-const HAENAEM_IMGS_MILITARY = [
-  'https://alexcm86.github.io/m1.png', // S1 새싹 군인 (0~19%)
-  'https://alexcm86.github.io/m2.png', // S2 군모 미소 (20~39%)
-  'https://alexcm86.github.io/m3.png', // S3 군모+새싹2개 (40~59%)
-  'https://alexcm86.github.io/m4.png', // S4 전투복+새싹3개 (60~79%)
-  'https://alexcm86.github.io/m5.png', // S5 전투복 만세 (80~99%)
-  'https://alexcm86.github.io/m6.png', // S6 꽃 만개 (100%)
-];
-const HAENAEM_IMGS_PEACH = [
-  'https://alexcm86.github.io/p1.png', // S1 새싹 핑크 (0~19%)
-  'https://alexcm86.github.io/p2.png', // S2 미소 (20~39%)
-  'https://alexcm86.github.io/p3.png', // S3 손 흔들기 (40~59%)
-  'https://alexcm86.github.io/p4.png', // S4 윙크 응원 (60~79%)
-  'https://alexcm86.github.io/p5.png', // S5 만세 (80~99%)
-  'https://alexcm86.github.io/p6.png', // S6 꽃 만개 (100%)
-];
-const HAENAEM_IMGS_MIDNIGHT = [
-  'https://alexcm86.github.io/n1.png', // S1 마녀 새싹 (0~19%)
-  'https://alexcm86.github.io/n2.png', // S2 마녀 미소 (20~39%)
-  'https://alexcm86.github.io/n3.png', // S3 마녀 지팡이 (40~59%)
-  'https://alexcm86.github.io/n4.png', // S4 마녀 윙크 (60~79%)
-  'https://alexcm86.github.io/n5.png', // S5 마녀 만세 (80~99%)
-  'https://alexcm86.github.io/n6.png', // S6 마녀 꽃 만개 (100%)
-];
-const HAENAEM_IMGS_OCEAN = [
-  'https://alexcm86.github.io/o1.png', // S1 산호 눈감기 (0~19%)
-  'https://alexcm86.github.io/o2.png', // S2 산호 미소 (20~39%)
-  'https://alexcm86.github.io/o3.png', // S3 산호 손흔들기 (40~59%)
-  'https://alexcm86.github.io/o4.png', // S4 산호 윙크 (60~79%)
-  'https://alexcm86.github.io/o5.png', // S5 산호 만세 (80~99%)
-  'https://alexcm86.github.io/o6.png', // S6 산호 꽃 만개 (100%)
-];
-const HAENAEM_IMGS_DARK = [
-  'https://alexcm86.github.io/d1.png', // S1 로봇 수면 (0~19%)
-  'https://alexcm86.github.io/d2.png', // S2 로봇 미소 (20~39%)
-  'https://alexcm86.github.io/d3.png', // S3 로봇 윙크 (40~59%)
-  'https://alexcm86.github.io/d4.png', // S4 로봇 파이팅 (60~79%)
-  'https://alexcm86.github.io/d5.png', // S5 로봇 만세 (80~99%)
-  'https://alexcm86.github.io/d6.png', // S6 로봇 해바라기 (100%)
-];
-const HAENAEM_IMGS_FOREST = [
-  'https://alexcm86.github.io/f1.png', // S1 나무 화분 눈감기 (0~19%)
-  'https://alexcm86.github.io/f2.png', // S2 나무 화분 미소 (20~39%)
-  'https://alexcm86.github.io/f3.png', // S3 나무 화분 손흔들기 (40~59%)
-  'https://alexcm86.github.io/f4.png', // S4 나무 화분 윙크 (60~79%)
-  'https://alexcm86.github.io/f5.png', // S5 나무 화분 만세 (80~99%)
-  'https://alexcm86.github.io/f6.png', // S6 나무 화분 꽃 만개 (100%)
-];
-const HAENAEM_IMGS_SUNSHINE = [
-  'https://alexcm86.github.io/s1.png', // S1 꿀벌 화분 눈감기 (0~19%)
-  'https://alexcm86.github.io/s2.png', // S2 꿀벌 화분 미소 (20~39%)
-  'https://alexcm86.github.io/s3.png', // S3 꿀벌 화분 윙크 (40~59%)
-  'https://alexcm86.github.io/s4.png', // S4 꿀벌 화분 파이팅 (60~79%)
-  'https://alexcm86.github.io/s5.png', // S5 꿀벌 해바라기 만세 (80~99%)
-  'https://alexcm86.github.io/s6.png', // S6 꿀벌 해바라기 만개 (100%)
-];
-const HAENAEM_IMGS_STONE = [
-  'https://alexcm86.github.io/st1.png', // S1 체인 화분 새싹1 (0~19%)
-  'https://alexcm86.github.io/st2.png', // S2 씩씩한 눈빛 새싹2 (20~39%)
-  'https://alexcm86.github.io/st3.png', // S3 윙크+V 새싹3 (40~59%)
-  'https://alexcm86.github.io/st4.png', // S4 선글라스 여유 새싹4 (60~79%)
-  'https://alexcm86.github.io/st5.png', // S5 팔짱 파이팅 (80~99%)
-  'https://alexcm86.github.io/st6.png', // S6 꽃 만개+록스타 (100%)
-];
 // ── 링 트랙 색 (전역 - renderCard, renderHistory 공용) ──
 const RING_TRACK={dark:'#2d333b',midnight:'#2e2550',military:'#2e3526',stone:'#d6d3ce',cloud:'#e8edf3'};
 function getRingTrackColor(){return RING_TRACK[theme]||'#f0f0f0';}
 
-function getHaenaemImgs() {
-  if (theme === 'military') return HAENAEM_IMGS_MILITARY;
-  if (theme === 'peach') return HAENAEM_IMGS_PEACH;
-  if (theme === 'midnight') return HAENAEM_IMGS_MIDNIGHT;
-  if (theme === 'ocean') return HAENAEM_IMGS_OCEAN;
-  if (theme === 'dark') return HAENAEM_IMGS_DARK;
-  if (theme === 'forest') return HAENAEM_IMGS_FOREST;
-  if (theme === 'sunshine') return HAENAEM_IMGS_SUNSHINE;
-  if (theme === 'stone') return HAENAEM_IMGS_STONE;
-  if (theme === 'cloud') return [];
-  return HAENAEM_IMGS;
-}
-
-function getHaenaemStage(avg) {
-  if (avg >= 100) return 5; // S6 (꽃 만개 - 완전달성)
-  if (avg >= 80)  return 4; // S5 (파이팅 만세)
-  if (avg >= 60)  return 3; // S4 (윙크 응원)
-  if (avg >= 40)  return 2; // S3 (손 흔들기)
-  if (avg >= 20)  return 1; // S2 (미소)
-  return 0;                 // S1 (새싹)
-}
 function getHaenaemMsg(avg) {
   if (avg >= 100) return lang==='ko'?'🌸 목표 달성! 꽃이 피었어요!':'🌸 Goal achieved! In full bloom!';
   if (avg >= 80)  return lang==='ko'?'💪 거의 다 왔어요! 파이팅!':'💪 Almost there! Keep going!';
@@ -760,115 +667,104 @@ const CAT_KO_TO_EN={업무:'Work',개인:'Personal',운동:'Exercise',학습:'St
 const CATS=CATS_KO;
 function getCats(){return lang==='ko'?CATS_KO:CATS_EN;}
 function catDisplay(c){return lang==='ko'?c:(CAT_KO_TO_EN[c]||c);}
-const CAT_COLOR_DEFAULT={업무:'#8b8fe8',개인:'#a78bea',운동:'#6dbfa0',학습:'#e0b86a',재무:'#e87a9a'};
-const CAT_BG_DEFAULT={업무:'#eaecfa',개인:'#f0ecfd',운동:'#e4f7ef',학습:'#faf3e0',재무:'#fce8ef'};
-const CAT_COLOR_PEACH={업무:'#c084a0',개인:'#e07a8f',운동:'#6db88a',학습:'#f4845f',재무:'#e06060'};
-const CAT_BG_PEACH={업무:'#fce8f0',개인:'#ffe8ec',운동:'#e8f7ee',학습:'#fff0eb',재무:'#ffe8e8'};
-const CAT_COLOR_DARK={업무:'#818cf8',개인:'#a78bfa',운동:'#34d399',학습:'#fbbf24',재무:'#fb7185'};
-const CAT_BG_DARK={업무:'#1e2050',개인:'#2d1f5e',운동:'#064e3b',학습:'#451a03',재무:'#4c0519'};
-const CAT_COLOR_FOREST={업무:'#6366f1',개인:'#8b5cf6',운동:'#059669',학습:'#d97706',재무:'#e11d48'};
-const CAT_BG_FOREST={업무:'#e8e9ff',개인:'#f0ebff',운동:'#d1fae5',학습:'#fef3c7',재무:'#ffe4e6'};
-const CAT_COLOR_OCEAN={업무:'#7ab8d4',개인:'#6bc9d4',운동:'#7ec8b8',학습:'#8eb8e0',재무:'#a0b8d8'};
-const CAT_BG_OCEAN={업무:'#daeef8',개인:'#d8f3f5',운동:'#d8f0ea',학습:'#daeaf8',재무:'#dae4f0'};
-const CAT_COLOR_MIDNIGHT={업무:'#9d79f7',개인:'#d580ff',운동:'#50e3c2',학습:'#f9c74f',재무:'#ff6b9d'};
-const CAT_BG_MIDNIGHT={업무:'#1e1540',개인:'#2a0d45',운동:'#0a2e28',학습:'#2e1f00',재무:'#2d0a1e'};
-const CAT_COLOR_MILITARY={업무:'#8a9e52',개인:'#7a9e72',운동:'#b8a84a',학습:'#9aae7a',재무:'#c4a862'};
-const CAT_BG_MILITARY={업무:'#2a3020',개인:'#243020',운동:'#2e2e18',학습:'#283420',재무:'#302a18'};
-const CAT_COLOR_SUNSHINE={업무:'#f5c842',개인:'#f4a96a',운동:'#a8c97a',학습:'#f7d97a',재무:'#f4b07a'};
-const CAT_BG_SUNSHINE={업무:'#fffbe0',개인:'#fff0e0',운동:'#f4fadf',학습:'#fffce8',재무:'#fff4e0'};
-const CAT_COLOR_STONE={업무:'#1c1917',개인:'#57534e',운동:'#a8a29e',학습:'#78716c',재무:'#292524'};
-const CAT_BG_STONE={업무:'#d6d3ce',개인:'#e7e5e4',운동:'#f5f4f3',학습:'#ede9e7',재무:'#c9c7c4'};
-const CAT_COLOR_CLOUD={업무:'#5b7bb5',개인:'#8a7cc2',운동:'#4f9d88',학습:'#d39a4a',재무:'#c7687a'};
-const CAT_BG_CLOUD={업무:'#e6edf8',개인:'#eeebf8',운동:'#e3f2ee',학습:'#faf0e1',재무:'#f8e7ea'};
-function getCAT_COLOR(){
-  if(theme==='peach') return CAT_COLOR_PEACH;
-  if(theme==='dark')  return CAT_COLOR_DARK;
-  if(theme==='forest') return CAT_COLOR_FOREST;
-  if(theme==='ocean') return CAT_COLOR_OCEAN;
-  if(theme==='midnight') return CAT_COLOR_MIDNIGHT;
-  if(theme==='sunshine') return CAT_COLOR_SUNSHINE;
-  if(theme==='military') return CAT_COLOR_MILITARY;
-  if(theme==='stone') return CAT_COLOR_STONE;
-  if(theme==='cloud') return CAT_COLOR_CLOUD;
-  return CAT_COLOR_DEFAULT;
+// 카테고리 구분 없이 테마 강조색 하나로 통일 (캔버스에서도 쓰므로 실제 색상값으로 변환)
+let _catCache={};
+function catPalette(){
+  if(_catCache.theme!==theme){
+    const cs=getComputedStyle(document.body), color=cs.getPropertyValue('--accent').trim()||'#4248cc';
+    const dark=['dark','midnight','military'].includes(theme);
+    _catCache={theme,color,bg:mixColor(color,cs.getPropertyValue('--card').trim()||'#ffffff',dark?0.2:0.12)};
+  }
+  return _catCache;
 }
-function getCAT_BG(){
-  if(theme==='peach') return CAT_BG_PEACH;
-  if(theme==='dark')  return CAT_BG_DARK;
-  if(theme==='forest') return CAT_BG_FOREST;
-  if(theme==='ocean') return CAT_BG_OCEAN;
-  if(theme==='midnight') return CAT_BG_MIDNIGHT;
-  if(theme==='sunshine') return CAT_BG_SUNSHINE;
-  if(theme==='military') return CAT_BG_MILITARY;
-  if(theme==='stone') return CAT_BG_STONE;
-  if(theme==='cloud') return CAT_BG_CLOUD;
-  return CAT_BG_DEFAULT;
-}
-// CAT_COLOR/CAT_BG는 렌더 시점에 getCAT_COLOR()/getCAT_BG()로 직접 호출
+function catColor(){return catPalette().color;}
+function catBg(){return catPalette().bg;}
 
-
-// ── 오늘의 명언 (60개, 한/영) ──────────────────────
+// ── 오늘의 명언 (83개, 한/영) ──────────────────────
 const QUOTES=[
-  {ko:"천 리 길도 한 걸음부터.",en:"A journey of a thousand miles begins with a single step."},
-  {ko:"작은 진전도 진전이다.",en:"A little progress each day adds up to big results."},
-  {ko:"오늘 할 수 있는 일을 내일로 미루지 마라.",en:"Don't put off till tomorrow what you can do today."},
-  {ko:"습관은 제2의 천성이다.",en:"Habit is second nature."},
-  {ko:"성공은 매일의 작은 노력이 쌓인 결과다.",en:"Success is the sum of small efforts repeated day in and day out."},
-  {ko:"포기하지 않는 한 실패는 없다.",en:"There is no failure except in no longer trying."},
-  {ko:"꿈꾸는 것을 믿어라. 그러면 이루어진다.",en:"Believe in your dreams and they may come true."},
-  {ko:"지금 이 순간이 시작할 가장 좋은 때다.",en:"The best time to start is now."},
-  {ko:"목표가 있는 사람은 길을 찾고, 없는 사람은 핑계를 찾는다.",en:"People with goals find ways, people without them find excuses."},
-  {ko:"꾸준함이 재능을 이긴다.",en:"Consistency beats talent."},
-  {ko:"오늘 힘든 것이 내일의 나를 만든다.",en:"Today's struggle builds tomorrow's strength."},
-  {ko:"시작이 반이다.",en:"Well begun is half done."},
-  {ko:"불가능이란 노력하지 않는 자의 변명이다.",en:"Impossible is just an excuse for those who won't try."},
+  {ko:"결과가 없는 노력도 있지만 노력조차 없는 결과는 기대하지 마세요.",en:"Effort may not always bring results, but don't expect results without effort."},
   {ko:"한 번에 한 걸음씩. 그것이 전진이다.",en:"One step at a time is all it takes to get you there."},
-  {ko:"나는 할 수 있다. 나는 해낼 것이다.",en:"I can. I will. End of story."},
-  {ko:"변화는 작은 결심에서 시작된다.",en:"Change begins with a small decision."},
-  {ko:"매일 조금씩 더 나아지면 된다.",en:"Get a little better every single day."},
-  {ko:"열정은 끝이 없다. 다만 에너지를 잘 써야 한다.",en:"Passion is endless. Use your energy wisely."},
-  {ko:"결과는 행동에서 나온다.",en:"Results come from action."},
-  {ko:"목표를 적으면 꿈이 계획이 된다.",en:"A goal written down becomes a plan."},
-  {ko:"어제보다 나은 오늘이면 충분하다.",en:"Being better than yesterday is enough."},
-  {ko:"성공한 사람들은 모두 꾸준히 했다.",en:"Successful people are simply those with successful habits."},
-  {ko:"포기하고 싶을 때 한 번만 더 해보자.",en:"When you want to quit, try one more time."},
-  {ko:"기록하지 않으면 개선할 수 없다.",en:"You can't improve what you don't track."},
-  {ko:"작은 승리가 큰 목표를 만든다.",en:"Small wins build big goals."},
-  {ko:"나의 유일한 경쟁자는 어제의 나다.",en:"My only competition is who I was yesterday."},
-  {ko:"한 걸음 더. 언제나 한 걸음 더.",en:"One more step. Always one more step."},
-  {ko:"좋은 습관은 가장 좋은 투자다.",en:"Good habits are the best investment."},
-  {ko:"힘들수록 해낸 후의 성취감은 더 크다.",en:"The harder the struggle, the greater the achievement."},
-  {ko:"자신을 믿는 것이 첫 번째 비결이다.",en:"Believe in yourself is the first secret to success."},
-  {ko:"목표는 꿈에 기한을 붙인 것이다.",en:"A goal is a dream with a deadline."},
-  {ko:"오늘의 나는 과거 습관의 결과다.",en:"Who you are today is the result of your past habits."},
-  {ko:"완벽하지 않아도 괜찮다. 꾸준한 것이 더 낫다.",en:"Done is better than perfect."},
-  {ko:"지금 당신의 선택이 미래를 만든다.",en:"Your choices today shape your future."},
-  {ko:"멈추지 않으면 언젠가 반드시 도달한다.",en:"If you never stop, you will eventually arrive."},
-  {ko:"동기는 시작하게 하고, 습관은 계속하게 한다.",en:"Motivation gets you started. Habit keeps you going."},
-  {ko:"성장은 불편함 속에 있다.",en:"Growth lives outside your comfort zone."},
-  {ko:"매일의 작은 선택이 결국 삶을 결정한다.",en:"Small daily choices ultimately determine your life."},
-  {ko:"실행 없는 비전은 꿈에 불과하다.",en:"A vision without action is just a dream."},
-  {ko:"노력은 배신하지 않는다.",en:"Hard work never betrays you."},
-  {ko:"끝까지 해내는 사람이 결국 이긴다.",en:"Those who finish always win."},
-  {ko:"오늘 심은 씨앗이 내일의 열매가 된다.",en:"Today's seeds become tomorrow's fruits."},
-  {ko:"작심삼일도 반복하면 습관이 된다.",en:"Even short bursts of effort, repeated, become habits."},
-  {ko:"진짜 동기는 내면에서 온다.",en:"True motivation comes from within."},
-  {ko:"목표를 향해 한 발씩 나아가라.",en:"Take it one step at a time toward your goal."},
-  {ko:"어떤 목표든 시작은 오늘이다.",en:"For any goal, the start is today."},
-  {ko:"자신과의 약속을 지키는 것이 자존감이다.",en:"Keeping promises to yourself builds self-esteem."},
-  {ko:"포기는 가장 쉬운 선택이다. 하지만 최선은 아니다.",en:"Giving up is the easiest option, but not the best."},
-  {ko:"1%의 개선이 37배의 성장을 만든다.",en:"1% better every day leads to 37x growth in a year."},
-  {ko:"무엇을 하느냐보다 매일 하느냐가 중요하다.",en:"What matters more than what you do is that you do it daily."},
-  {ko:"오늘 최선을 다하면 내일이 더 쉬워진다.",en:"Do your best today and tomorrow becomes easier."},
-  {ko:"한 가지에 집중하면 모든 것이 달라진다.",en:"Focus on one thing and everything changes."},
-  {ko:"당신은 생각보다 강하다.",en:"You are stronger than you think."},
-  {ko:"결심한 순간이 가장 중요한 순간이다.",en:"The moment you decide is the most important moment."},
   {ko:"행동하는 사람이 세상을 바꾼다.",en:"People who act change the world."},
-  {ko:"지금 시작하면 이미 앞서 있다.",en:"Starting now already puts you ahead."},
+  {ko:"목표를 향해 한 발씩 나아가라.",en:"Take it one step at a time toward your goal."},
+  {ko:"오늘 할 수 있는 일을 내일로 미루지 마라.",en:"Don't put off till tomorrow what you can do today."},
+  {ko:"가족에게 잘하는 일을 나중으로 미루지 마세요. 그들에게도 시간이 있습니다.",en:"Don't put off being good to your family. Their time is limited too."},
+  {ko:"진짜 동기는 내면에서 온다.",en:"True motivation comes from within."},
   {ko:"어렵다고 포기하지 말고, 어렵기 때문에 도전하라.",en:"Don't quit because it's hard. Try because it's hard."},
-  {ko:"나는 오늘도 한 걸음 나아간다.",en:"Today, I take one more step forward."},
-  {ko:"루틴이 결과를 만든다.",en:"Routines create results."},
+  {ko:"꾸준함이 재능을 이긴다.",en:"Consistency beats talent."},
+  {ko:"남을 깎아내린다고 자신이 높아지는 것은 아닙니다.",en:"Putting others down doesn't lift you up."},
+  {ko:"자신과의 약속을 지키는 것이 자존감이다.",en:"Keeping promises to yourself builds self-esteem."},
+  {ko:"동기는 시작하게 하고, 습관은 계속하게 한다.",en:"Motivation gets you started. Habit keeps you going."},
+  {ko:"포기는 가장 쉬운 선택이다. 하지만 최선은 아니다.",en:"Giving up is the easiest option, but not the best."},
+  {ko:"남의 단점은 잘 보면서 자신의 단점은 외면하지 마세요.",en:"Don't spot the faults in others while ignoring your own."},
+  {ko:"변화는 작은 결심에서 시작된다.",en:"Change begins with a small decision."},
+  {ko:"목표가 있는 사람은 길을 찾고, 없는 사람은 핑계를 찾는다.",en:"People with goals find ways, people without them find excuses."},
+  {ko:"매일의 작은 선택이 결국 삶을 결정한다.",en:"Small daily choices ultimately determine your life."},
+  {ko:"무엇을 하느냐보다 매일 하느냐가 중요하다.",en:"What matters more than what you do is that you do it daily."},
+  {ko:"노력하지 않은 사람이 운이 없었다고 말하기는 쉽습니다.",en:"It's easy to blame bad luck when you never made the effort."},
+  {ko:"작심삼일도 반복하면 습관이 된다.",en:"Even short bursts of effort, repeated, become habits."},
+  {ko:"말로는 누구나 좋은 사람이 될 수 있습니다. 행동은 그렇지 않습니다.",en:"Anyone can be a good person in words. Actions are another matter."},
+  {ko:"작은 진전도 진전이다.",en:"A little progress each day adds up to big results."},
   {ko:"해낸다는 것은 포기하지 않는다는 것이다.",en:"To achieve is to never give up."},
+  {ko:"습관은 제2의 천성이다.",en:"Habit is second nature."},
+  {ko:"원하는 것이 많다면 포기해야 할 것도 많아야 합니다.",en:"The more you want, the more you must be willing to give up."},
+  {ko:"루틴이 결과를 만든다.",en:"Routines create results."},
+  {ko:"멈추지 않으면 언젠가 반드시 도달한다.",en:"If you never stop, you will eventually arrive."},
+  {ko:"목표는 꿈에 기한을 붙인 것이다.",en:"A goal is a dream with a deadline."},
+  {ko:"나는 오늘도 한 걸음 나아간다.",en:"Today, I take one more step forward."},
+  {ko:"고마움을 표현하지 않는 사람은 결국 당연함만 남깁니다.",en:"When gratitude goes unspoken, all that remains is being taken for granted."},
+  {ko:"작은 승리가 큰 목표를 만든다.",en:"Small wins build big goals."},
+  {ko:"지금 당신의 선택이 미래를 만든다.",en:"Your choices today shape your future."},
+  {ko:"불가능이란 노력하지 않는 자의 변명이다.",en:"Impossible is just an excuse for those who won't try."},
+  {ko:"남들이 쉬는 시간에 무엇을 하느냐가 결국 차이를 만듭니다.",en:"What you do while others rest is what makes the difference."},
+  {ko:"지금 이 순간이 시작할 가장 좋은 때다.",en:"The best time to start is now."},
+  {ko:"어떤 목표든 시작은 오늘이다.",en:"For any goal, the start is today."},
+  {ko:"한 걸음 더. 언제나 한 걸음 더.",en:"One more step. Always one more step."},
+  {ko:"오늘의 나는 과거 습관의 결과다.",en:"Who you are today is the result of your past habits."},
+  {ko:"가능성을 믿는 것보다 행동으로 증명하는 것이 중요합니다.",en:"Proving it through action matters more than believing in your potential."},
+  {ko:"힘들수록 해낸 후의 성취감은 더 크다.",en:"The harder the struggle, the greater the achievement."},
+  {ko:"기록하지 않으면 개선할 수 없다.",en:"You can't improve what you don't track."},
+  {ko:"오늘 힘든 것이 내일의 나를 만든다.",en:"Today's struggle builds tomorrow's strength."},
+  {ko:"나는 할 수 있다. 나는 해낼 것이다.",en:"I can. I will. End of story."},
+  {ko:"나이는 저절로 먹지만 어른스러움은 저절로 생기지 않습니다.",en:"Age comes on its own. Maturity doesn't."},
+  {ko:"완벽하지 않아도 괜찮다. 꾸준한 것이 더 낫다.",en:"Done is better than perfect."},
+  {ko:"좋은 습관은 가장 좋은 투자다.",en:"Good habits are the best investment."},
+  {ko:"성장은 불편함 속에 있다.",en:"Growth lives outside your comfort zone."},
+  {ko:"가까운 사이라는 이유로 함부로 대하는 순간 관계는 멀어집니다.",en:"The moment you take closeness as a license to be careless, you grow apart."},
+  {ko:"매일 조금씩 더 나아지면 된다.",en:"Get a little better every single day."},
+  {ko:"자신을 바꾸지 않으면서 인생이 바뀌기를 기대하지 마세요.",en:"Don't expect your life to change if you won't change yourself."},
+  {ko:"지금 시작하면 이미 앞서 있다.",en:"Starting now already puts you ahead."},
+  {ko:"목표를 적으면 꿈이 계획이 된다.",en:"A goal written down becomes a plan."},
+  {ko:"오늘을 낭비하면서 더 나은 내일을 기대하지 마세요.",en:"Don't waste today and expect a better tomorrow."},
+  {ko:"성공한 사람들은 모두 꾸준히 했다.",en:"Successful people are simply those with successful habits."},
+  {ko:"한 가지에 집중하면 모든 것이 달라진다.",en:"Focus on one thing and everything changes."},
+  {ko:"성공은 매일의 작은 노력이 쌓인 결과다.",en:"Success is the sum of small efforts repeated day in and day out."},
+  {ko:"노력은 배신하지 않는다.",en:"Hard work never betrays you."},
+  {ko:"남에게 보여주기 위해 쓰는 돈은 결국 자신을 가난하게 만듭니다.",en:"Money spent to impress others ends up making you poorer."},
+  {ko:"결과는 행동에서 나온다.",en:"Results come from action."},
+  {ko:"열정은 끝이 없다. 다만 에너지를 잘 써야 한다.",en:"Passion is endless. Use your energy wisely."},
+  {ko:"1%의 개선이 37배의 성장을 만든다.",en:"1% better every day leads to 37x growth in a year."},
+  {ko:"인생은 생각보다 짧고 미루는 일은 생각보다 많습니다.",en:"Life is shorter than you think, and you put off more than you realize."},
+  {ko:"실행 없는 비전은 꿈에 불과하다.",en:"A vision without action is just a dream."},
+  {ko:"행복을 위해 돈을 벌면서 정작 행복을 함께할 사람을 소홀히 하지 마세요.",en:"Don't neglect the people you'd share happiness with while earning money for it."},
+  {ko:"포기하고 싶을 때 한 번만 더 해보자.",en:"When you want to quit, try one more time."},
+  {ko:"결심한 순간이 가장 중요한 순간이다.",en:"The moment you decide is the most important moment."},
+  {ko:"당신은 생각보다 강하다.",en:"You are stronger than you think."},
+  {ko:"상대방의 친절을 의무로 받아들이지 마세요.",en:"Don't mistake someone's kindness for an obligation."},
+  {ko:"시작이 반이다.",en:"Well begun is half done."},
+  {ko:"실력은 부족할 수 있지만 기본적인 예의까지 부족해서는 안 됩니다.",en:"You may lack skill, but never lack basic courtesy."},
+  {ko:"끝까지 해내는 사람이 결국 이긴다.",en:"Those who finish always win."},
+  {ko:"나의 유일한 경쟁자는 어제의 나다.",en:"My only competition is who I was yesterday."},
+  {ko:"오늘 최선을 다하면 내일이 더 쉬워진다.",en:"Do your best today and tomorrow becomes easier."},
+  {ko:"어제보다 나은 오늘이면 충분하다.",en:"Being better than yesterday is enough."},
+  {ko:"자신의 잘못을 인정하지 않는 사람은 같은 실수를 반복합니다.",en:"Those who won't admit their mistakes will repeat them."},
+  {ko:"오늘 심은 씨앗이 내일의 열매가 된다.",en:"Today's seeds become tomorrow's fruits."},
+  {ko:"천 리 길도 한 걸음부터.",en:"A journey of a thousand miles begins with a single step."},
+  {ko:"핑계가 많아질수록 성장할 기회는 줄어듭니다.",en:"The more excuses you make, the fewer chances you have to grow."},
+  {ko:"포기하지 않는 한 실패는 없다.",en:"There is no failure except in no longer trying."},
+  {ko:"실패가 두려워 아무것도 하지 않는다면 이미 기회를 잃은 것입니다.",en:"If fear of failure keeps you from acting, you've already lost the chance."},
+  {ko:"자신을 믿는 것이 첫 번째 비결이다.",en:"Believe in yourself is the first secret to success."},
+  {ko:"시간이 없다는 말은 대부분 우선순위가 낮다는 뜻입니다.",en:"“No time” usually means “not a priority.”"},
+  {ko:"꿈꾸는 것을 믿어라. 그러면 이루어진다.",en:"Believe in your dreams and they may come true."},
 ];
 
 function getTodayQuote(){
@@ -1206,7 +1102,6 @@ function onTypeChange(){
 /* ── 스토리 카드 (1080x1920) ── */
 function _rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
 function _fit(x,s,max){s=String(s||'');if(x.measureText(s).width<=max)return s;while(s.length&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…';}
-function _loadImg(src){return new Promise(res=>{if(!src)return res(null);const im=new Image();im.crossOrigin='anonymous';const tm=setTimeout(()=>res(null),3000);im.onload=()=>{clearTimeout(tm);res(im);};im.onerror=()=>{clearTimeout(tm);res(null);};im.src=src;});}
 let _storyBusy=false;
 async function makeStoryCard(){
   const act=dashGoals();
@@ -1218,7 +1113,6 @@ async function makeStoryCard(){
     try{if(document.fonts&&document.fonts.ready) await document.fonts.ready;}catch(e){}
     const avg=Math.round(act.reduce((s,g)=>s+pctVal(g),0)/act.length);
     const done=act.filter(isDoneGoal).length, st=streakInfo(logDayMap());
-    const img=await _loadImg(getHaenaemImgs()[getHaenaemStage(avg)]);
     const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
     const x=cv.getContext('2d'), F=(w,sz)=>`${w} ${sz}px 'Noto Sans KR', sans-serif`;
     x.fillStyle=C.bg; x.fillRect(0,0,W,H);
@@ -1231,8 +1125,7 @@ async function makeStoryCard(){
     x.globalAlpha=.9; x.font=F(600,40); x.fillText(ko?`${curDashYear()}년 평균 달성률`:`${curDashYear()} average progress`,120,470); x.globalAlpha=1;
     x.font=F(800,210); x.fillText(String(avg),110,690); const nw=x.measureText(String(avg)).width;
     x.font=F(700,80); x.fillText('%',124+nw,690);
-    x.font=F(600,38); x.fillText(_fit(x,getHaenaemMsg(avg),ko?560:880),120,800);
-    if(img){const sc=Math.min(340/img.width,340/img.height),iw=img.width*sc,ih=img.height*sc;x.drawImage(img,640+(340-iw)/2,330+(340-ih)/2,iw,ih);}
+    x.font=F(600,38); x.fillText(_fit(x,getHaenaemMsg(avg),880),120,800);
     // 통계 3칸
     [[act.length+(ko?'개':''),ko?'전체 목표':'Goals'],[done+(ko?'개':''),ko?'달성':'Achieved'],['🔥'+st.cur+(ko?'일':'d'),ko?'연속 기록':'Streak']].forEach((s,i)=>{
       const bx=60+i*330,by=920; _rr(x,bx,by,300,180,36); x.fillStyle=C.card; x.fill(); x.strokeStyle=C.border; x.lineWidth=2; x.stroke();
@@ -1244,7 +1137,7 @@ async function makeStoryCard(){
     _rr(x,60,1140,960,boxH,48); x.fillStyle=C.card; x.fill(); x.strokeStyle=C.border; x.lineWidth=2; x.stroke();
     x.fillStyle=C.text; x.font=F(800,40); x.fillText(ko?'🏆 목표 순위':'🏆 Top goals',110,1215);
     [...act].sort((a,b)=>pctVal(b)-pctVal(a)).slice(0,5).forEach((g,i)=>{
-      const y=1295+i*92, col=getCAT_COLOR()[g.category]||hc[0], p=pctVal(g);
+      const y=1295+i*92, col=catColor(), p=pctVal(g);
       x.fillStyle=C.text; x.font=F(700,34); x.fillText(_fit(x,g.title,660),110,y);
       x.textAlign='right'; x.fillStyle=col; x.font=F(800,36); x.fillText(p+'%',970,y); x.textAlign='left';
       _rr(x,110,y+20,860,14,7); x.fillStyle=C.track; x.fill();
@@ -1301,7 +1194,7 @@ function goalYear(g){
 function recRow(g,done){
   const ko=lang==='ko';
   const p=pctVal(g), disp=Math.min(100,p);
-  const color=getCAT_COLOR()[g.category]||'#888', bg=getCAT_BG()[g.category]||'#eee';
+  const color=catColor(), bg=catBg();
   let badge='', sub=`${catDisplay(g.category)} · ${progTxt(g)} ${esc(g.unit||'')}`;
   if(done){
     const ld=lastLogDate(g);
@@ -1376,23 +1269,9 @@ function applyTheme(t,skipSaveRender=false){
   const btn=document.getElementById('theme-btn');
   const ico={peach:'🌸',dark:'🌙',forest:'🌿',ocean:'🌊',midnight:'🔮',sunshine:'☀️',military:'🪖',stone:'🪨',cloud:'☁️'};
   if(btn) btn.textContent=ico[t]||'🎨';
-  preloadThemeImages(t);
   if(!skipSaveRender){save();render();}
 }
 
-/* ── 현재 테마 이미지 preload ── */
-const _preloadedThemes = new Set();
-
-function preloadThemeImages(t) {
-  if (_preloadedThemes.has(t)) return;
-  _preloadedThemes.add(t);
-  const imgs = getHaenaemImgs();
-  imgs.forEach(src => {
-    const img = new Image();
-    img.src = src;
-    img.decoding = 'async';
-  });
-}
 function toggleTheme(){
   const order=['default','peach','sunshine','forest','ocean','military','dark','midnight','stone','cloud'];
   const idx=order.indexOf(theme);
@@ -1630,8 +1509,6 @@ function renderDash(){
   const byCat=CATS.map(c=>({cat:c,items:act.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
   const sorted=[...act].sort((a,b)=>pctVal(b)-pctVal(a));
 
-  const haenaemIdx = getHaenaemStage(avg);
-  const haenaemSrc = getHaenaemImgs()[haenaemIdx];
   const haenaemMsg = getHaenaemMsg(avg);
   const isComplete = avg >= 100;
   const dy=curDashYear();
@@ -1670,9 +1547,6 @@ function renderDash(){
       </div>
       <div style="font-size:11px;font-weight:600;color:${theme==='stone'?(avg>=100?'#57534e':avg>=60?'#44403c':'var(--accent)'):(avg>=100?'#f5a623':avg>=60?'#059669':'var(--accent)')};margin-top:2px">${haenaemMsg}</div>
     </div>
-    ${haenaemSrc?`<div style="width:110px;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:8px 6px">
-      <img src="${haenaemSrc}" alt="해냄이" style="width:${theme==='stone'?'104px':'96px'};height:${theme==='stone'?'104px':'96px'};object-fit:contain;flex-shrink:0;${isComplete?(theme==='stone'?'filter:drop-shadow(0 0 12px rgba(87,83,78,0.6))':'filter:drop-shadow(0 0 12px rgba(245,166,35,0.7))'):'filter:drop-shadow(0 4px 8px rgba(0,0,0,0.15))'}">
-    </div>`:''}
   </div>`;
 
   if(!total) return h+`<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">${goals.length?(lang==='ko'?'아직 시작된 KPI가 없어요':'No KPIs have started yet'):t("empty")}</div></div></div>`;
@@ -1695,10 +1569,10 @@ function renderDash(){
         const a=Math.round(items.reduce((s,g)=>s+pctVal(g),0)/items.length);
         return `<div class="cat-row" style="margin-bottom:6px">
           ${lang==='ko'
-            ? `<div class="cat-label" style="color:${getCAT_COLOR()[cat]}">${catDisplay(cat)}</div>`
-            : `<div style="width:8px;height:8px;border-radius:50%;background:${getCAT_COLOR()[cat]};flex-shrink:0"></div><div style="font-size:10px;font-weight:700;color:${getCAT_COLOR()[cat]};width:52px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${catDisplay(cat)}</div>`
+            ? `<div class="cat-label" style="color:${catColor()}">${catDisplay(cat)}</div>`
+            : `<div style="width:8px;height:8px;border-radius:50%;background:${catColor()};flex-shrink:0"></div><div style="font-size:10px;font-weight:700;color:${catColor()};width:52px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${catDisplay(cat)}</div>`
           }
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,a)}%;background:${getCAT_COLOR()[cat]}"></div></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,a)}%;background:${catColor()}"></div></div>
           <div class="bar-pct">${a}%</div>
         </div>`;
       }).join('')}</div>
@@ -1709,12 +1583,11 @@ function renderDash(){
   h+=`<div class="section-card">
     <div class="section-title">${t('rankTitle')}</div>`;
   sorted.forEach((g,i)=>{
-    const p=pctVal(g), color=getCAT_COLOR()[g.category];
+    const p=pctVal(g), color=catColor();
     const medals=['🥇','🥈','🥉'];
     const rank=i<3?medals[i]:`<span style="font-size:12px;font-weight:800;color:var(--mute)">${i+1}</span>`;
     h+=`<div class="cat-row">
       <div style="width:22px;text-align:center;flex-shrink:0;font-size:15px">${rank}</div>
-      <div style="width:6px;height:6px;border-radius:50%;background:${color};flex-shrink:0"></div>
       <div class="cat-label" style="color:${color};width:auto;flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div>
       <div class="bar-track" style="max-width:120px"><div class="bar-fill" style="width:${Math.min(100,p)}%;background:${color}"></div></div>
       <div class="bar-pct" style="color:${color};font-weight:800">${p}%</div>
@@ -1791,36 +1664,17 @@ function drawCharts(){
   drawDonut(0); requestAnimationFrame(step);
 }
 
+// 가운데 숫자(평균 달성률)만큼 차오르는 링
 function drawDonut(p=1){
   const canvas=document.getElementById('donut-chart');
   if(!canvas) return;
-  const ctx=canvas.getContext('2d'), act=dashGoals();
-  const byCat=CATS.map(c=>({cat:c,items:act.filter(g=>g.category===c)})).filter(x=>x.items.length>0);
-  if(!byCat.length) return;
-  const W=canvas.width, H=canvas.height;
-  const cx=W/2, cy=H/2, outerR=38, innerR=24;
+  const act=dashGoals(); if(!act.length) return;
+  const avg=Math.min(100,Math.max(0,Math.round(act.reduce((s,g)=>s+pctVal(g),0)/act.length)));
+  const ctx=canvas.getContext('2d'), W=canvas.width, H=canvas.height, st=-Math.PI/2;
+  const arc=(to,col)=>{ctx.beginPath();ctx.arc(W/2,H/2,31,st,st+to*2*Math.PI);ctx.lineWidth=14;ctx.strokeStyle=col;ctx.stroke();};
   ctx.clearRect(0,0,W,H);
-  let startAngle=-Math.PI/2;
-  const total=byCat.reduce((s,{items})=>s+items.length,0);
-  const endAll=-Math.PI/2+p*2*Math.PI;
-  byCat.forEach(({cat,items})=>{
-    const slice=(items.length/total)*2*Math.PI;
-    if(startAngle>=endAll){startAngle+=slice;return;}
-    const e=Math.min(startAngle+slice,endAll);
-    ctx.beginPath();
-    ctx.arc(cx,cy,outerR,startAngle,e);
-    ctx.arc(cx,cy,innerR,e,startAngle,true);
-    ctx.closePath();
-    ctx.fillStyle=getCAT_COLOR()[cat];
-    ctx.fill();
-    startAngle+=slice;
-  });
-  // gap between slices for cleaner look
-  const holeColor={dark:'#161b22',peach:'#fff8f6',forest:'#ffffff',ocean:'#ffffff',midnight:'#1a1530',sunshine:'#ffffff',military:'#252b1f',stone:'#ffffff',cloud:'#ffffff'};
-  ctx.beginPath();
-  ctx.arc(cx,cy,innerR-1,0,2*Math.PI);
-  ctx.fillStyle=holeColor[theme]||'#ffffff';
-  ctx.fill();
+  arc(1,getRingTrackColor());
+  if(avg>0&&p>0) arc(avg/100*p,catColor());
 }
 
 
@@ -1911,7 +1765,7 @@ function renderHistory(){
     <div style="display:flex;flex-direction:column;gap:10px">
     ${yrSorted.map((g,i)=>{
       const p=pctVal(g), disp=Math.min(100,p);
-      const color=getCAT_COLOR()[g.category], bg=getCAT_BG()[g.category];
+      const color=catColor(), bg=catBg();
       const medals=['🥇','🥈','🥉'];
       const rankLabel=i<3?medals[i]:`<span style="font-size:11px;font-weight:800;color:var(--muted2);min-width:18px;text-align:center">${i+1}</span>`;
       const offset=(dashTot*(1-disp/100)).toFixed(1);
@@ -1941,13 +1795,13 @@ function renderHistory(){
     const catAvg=Math.round(items.reduce((s,g)=>s+pctVal(g),0)/items.length);
     h+=`<div style="margin-bottom:14px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
-        <div style="width:8px;height:8px;border-radius:50%;background:${getCAT_COLOR()[cat]};flex-shrink:0"></div>
-        <div style="font-size:12px;font-weight:800;color:${getCAT_COLOR()[cat]}">${catDisplay(cat)}</div>
+        <div style="width:8px;height:8px;border-radius:50%;background:${catColor()};flex-shrink:0"></div>
+        <div style="font-size:12px;font-weight:800;color:${catColor()}">${catDisplay(cat)}</div>
         <div style="font-size:10px;color:var(--sub);margin-left:auto">${catDone}/${items.length}${lang==='ko'?'개 달성 · 평균 ':` done · avg `}${catAvg}%</div>
       </div>`;
     items.sort((a,b)=>pctVal(b)-pctVal(a)).forEach(g=>{
       const p=pctVal(g), disp=Math.min(100,p);
-      const color=getCAT_COLOR()[g.category], bg=getCAT_BG()[g.category];
+      const color=catColor(), bg=catBg();
       const yrGoalLogs=(g.logs||[]).filter(l=>(l.date||'').slice(0,4)===histYear);
       const gid='hg-'+g.id;
       h+=`<div class="hist-goal-card">
@@ -2014,7 +1868,7 @@ function toggleHistGoal(id){
 /* ── Card ── */
 function renderCard(g){
   const p=pctVal(g), dispPct=Math.min(100,p);
-  const color=getCAT_COLOR()[g.category], bg=getCAT_BG()[g.category];
+  const color=catColor(), bg=catBg();
   const done=p>=100;
   let dday='';
   const todayStr=_todayCache||today();
@@ -2082,7 +1936,7 @@ function renderCard(g){
       ${handle}
     </div>
     <div class="kpi-actions" style="height:var(--act-h,30px)">
-      <button class="act-btn act-log" style="background:${color};font-size:var(--fsS,11px)" onclick="openLog('${g.id}')">${lang==='ko'?'+ 기록':'+ Log'}</button>
+      <button class="act-btn act-log" style="font-size:var(--fsS,11px)" onclick="openLog('${g.id}')">${lang==='ko'?'+ 기록':'+ Log'}</button>
       <button class="act-btn act-hist" style="font-size:var(--fsS,11px)" onclick="openHist('${g.id}')">${lang==='ko'?'히스토리':'History'}</button>
       <button class="act-btn act-edit" style="font-size:var(--fsS,11px)" onclick="openEdit('${g.id}')">${lang==='ko'?'수정':'Edit'}</button>
       <button class="act-btn act-del" style="font-size:var(--fsS,11px)" onclick="delGoal('${g.id}')">${lang==='ko'?'삭제':'Delete'}</button>
@@ -2323,7 +2177,7 @@ function delLog(gid,idx){
 function openHist(id){
   const g=goals.find(x=>x.id===id);
   if(!g) return;
-  const color=getCAT_COLOR()[g.category],bg=getCAT_BG()[g.category];
+  const color=catColor(),bg=catBg();
   const logsCopy=[...g.logs].map(function(l,i){return {l:l,i:i};}).sort(function(a,b){return logKey(b.l).localeCompare(logKey(a.l))||b.i-a.i;});
   let rows='';
   if(logsCopy.length===0){
@@ -2393,7 +2247,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261231160000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261231163000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
