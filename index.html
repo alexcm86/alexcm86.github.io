@@ -1,4 +1,4 @@
-<!DOCTYPE html><!-- v20261231193000 -->
+<!DOCTYPE html><!-- v20261231200000 -->
 <html lang="ko">
 <head>
 <meta name="description" content="해냄 - KPI 목표 관리 앱">
@@ -242,30 +242,63 @@
     --todo-tag-color:#78716c;
     --row-divider:#e7e5e4;
   }
-  /* 클라우드 테마 (무채 블루그레이) */
-  body.theme-cloud{
-    --bg:#eef2f6;--card:#ffffff;--border:#d9e1ea;
-    --text:#1f2a37;--sub:#64748b;--mute:#cbd5e1;
-    --shadow:0 4px 20px rgba(51,65,85,0.10);
-    --header-bg:linear-gradient(135deg,#3e5671 0%,#55708f 60%,#7890ab 100%);
-    --header-shadow:rgba(62,86,113,0.35);
-    --tab-active-color:#3e5671;
-    --logo-span:#cfdcea;
-    --bar-track:#e8edf3;
-    --divider:#eef2f6;
-    --accent:#3e5671;
-    --accent2:#55708f;
-    --accent3:#6b87a6;
-    --accent-bg:#eef3f8;
-    --accent-border:#d3dde8;
-    --input-border:#d9e1ea;
-    --input-bg:#fbfcfd;
-    --muted2:#94a3b8;
-    --muted3:#cbd5e1;
-    --todo-text:#1f2a37;
-    --todo-tag-bg:#eef2f6;
-    --todo-tag-color:#64748b;
-    --row-divider:#eef2f6;
+  /* 모카 (짙은 갈색) 테마 */
+  body.theme-mocha{
+    --bg:#f4efe9;
+    --card:#fffdfb;
+    --border:#e3d8cc;
+    --text:#2b211a;
+    --sub:#7a6757;
+    --mute:#d8cabc;
+    --shadow:0 4px 20px rgba(59,42,32,0.10);
+    --header-bg:linear-gradient(135deg,#3b2a20 0%,#5a4032 60%,#7d5a45 100%);
+    --header-shadow:rgba(59,42,32,0.40);
+    --tab-active-color:#7a5238;
+    --logo-span:#e6c9b0;
+    --bar-track:#ece3da;
+    --divider:#ece3da;
+    --accent:#7a5238;
+    --accent2:#8f6447;
+    --accent3:#a9795a;
+    --accent-bg:#f3e9e0;
+    --accent-border:#e3d8cc;
+    --input-border:#e3d8cc;
+    --input-bg:#fdfaf7;
+    --muted2:#a8978a;
+    --muted3:#d8cabc;
+    --todo-text:#2b211a;
+    --todo-tag-bg:#efe6dd;
+    --todo-tag-color:#7a6757;
+    --row-divider:#ece3da;
+  }
+  /* 와인 (버건디) 테마 */
+  body.theme-wine{
+    --bg:#f7f1f1;
+    --card:#ffffff;
+    --border:#e6d5d7;
+    --text:#2a1519;
+    --sub:#7f646a;
+    --mute:#dcc5c9;
+    --shadow:0 4px 20px rgba(63,15,28,0.10);
+    --header-bg:linear-gradient(135deg,#3f0f1c 0%,#64192c 60%,#8a2a40 100%);
+    --header-shadow:rgba(63,15,28,0.40);
+    --tab-active-color:#7d2238;
+    --logo-span:#f0c4cd;
+    --bar-track:#efe4e5;
+    --divider:#efe4e5;
+    --accent:#7d2238;
+    --accent2:#942f47;
+    --accent3:#ad4a60;
+    --accent-bg:#f8ebed;
+    --accent-border:#e6d5d7;
+    --input-border:#e6d5d7;
+    --input-bg:#fdfafa;
+    --muted2:#a98f95;
+    --muted3:#dcc5c9;
+    --todo-text:#2a1519;
+    --todo-tag-bg:#f3e8ea;
+    --todo-tag-color:#7f646a;
+    --row-divider:#efe4e5;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;overflow:hidden;-webkit-font-smoothing:antialiased;font-synthesis:none}
@@ -587,7 +620,7 @@
 
 <script>
 // ── 링 트랙 색 (전역 - renderCard, renderHistory 공용) ──
-const RING_TRACK={dark:'#2d333b',midnight:'#2e2550',military:'#2e3526',stone:'#d6d3ce',cloud:'#e8edf3'};
+const RING_TRACK={dark:'#2d333b',midnight:'#2e2550',military:'#2e3526',stone:'#d6d3ce',mocha:'#ece3da',wine:'#efe4e5'};
 function getRingTrackColor(){return RING_TRACK[theme]||'#f0f0f0';}
 
 function getHaenaemMsg(avg) {
@@ -818,7 +851,9 @@ function fmt(n){
   return Number(n).toLocaleString('ko-KR');
 }
 
-const THEMES=['default','peach','sunshine','forest','ocean','military','dark','midnight','stone','cloud'];
+const THEMES=['default','peach','sunshine','forest','ocean','military','dark','midnight','stone','mocha','wine'];
+// 저장값·백업의 테마 이름 확인 (삭제된 클라우드 테마는 모카로 전환)
+function safeTheme(v){return v==='cloud'?'mocha':THEMES.includes(v)?v:'default';}
 function safeScale(v){const n=Number(v);return n>=SCALE_MIN&&n<=SCALE_MAX?n:100;}
 function load(){
   let d=null;
@@ -832,7 +867,7 @@ function load(){
   d=d&&typeof d==='object'?d:{};
   goals=d.goals||[]; normalizeGoals();
   cardScale=safeScale(d.scale); lang=T[d.lang]?d.lang:'ko';
-  applyTheme(THEMES.includes(d.theme)?d.theme:'default',true);
+  applyTheme(safeTheme(d.theme),true);
 }
 function initFirstUse(){
   if(localStorage.getItem('firstUse')) return;
@@ -904,7 +939,7 @@ function applyImport(d){
       goals=d.goals;
       if(d.scale!=null) cardScale=safeScale(d.scale);
       if(T[d.lang]) lang=d.lang;
-      applyTheme(THEMES.includes(d.theme)?d.theme:'default',true);
+      applyTheme(safeTheme(d.theme),true);
       normalizeGoals();applyLangUI();
       save();render();
       alert(lang==='ko'?`✅ ${goals.length}개 KPI 복원 완료!`:`✅ ${goals.length} KPIs restored!`);
@@ -1294,10 +1329,10 @@ function selectRecYear(y){recYear=y;render();}
 
 function applyTheme(t,skipSaveRender=false){
   theme=t;
-  const cls={peach:'theme-peach',dark:'theme-dark',forest:'theme-forest',ocean:'theme-ocean',midnight:'theme-midnight',sunshine:'theme-sunshine',military:'theme-military',stone:'theme-stone',cloud:'theme-cloud'};
+  const cls={peach:'theme-peach',dark:'theme-dark',forest:'theme-forest',ocean:'theme-ocean',midnight:'theme-midnight',sunshine:'theme-sunshine',military:'theme-military',stone:'theme-stone',mocha:'theme-mocha',wine:'theme-wine'};
   document.body.className=cls[t]||'';
   const btn=document.getElementById('theme-btn');
-  const ico={peach:'🌸',dark:'🌙',forest:'🌿',ocean:'🌊',midnight:'🔮',sunshine:'☀️',military:'🪖',stone:'🪨',cloud:'☁️'};
+  const ico={peach:'🌸',dark:'🌙',forest:'🌿',ocean:'🌊',midnight:'🔮',sunshine:'☀️',military:'🪖',stone:'🪨',mocha:'☕',wine:'🍷'};
   if(btn) btn.textContent=ico[t]||'🎨';
   if(!skipSaveRender){save();render();}
 }
@@ -1314,7 +1349,7 @@ function captureScreen(){
   const viewNames={list:'목록',dash:'대시보드',history:'이력',record:'기록'};
   const btn=document.getElementById('btn-capture');
   if(btn) btn.style.opacity='0';
-  const captureBg={dark:'#0d1117',midnight:'#0f0b1e',peach:'#fff0f0',forest:'#f0f7f0',ocean:'#e8f4f8',sunshine:'#fffde7',military:'#1e2118',stone:'#f0efed',cloud:'#eef2f6'};
+  const captureBg={dark:'#0d1117',midnight:'#0f0b1e',peach:'#fff0f0',forest:'#f0f7f0',ocean:'#e8f4f8',sunshine:'#fffde7',military:'#1e2118',stone:'#f0efed',mocha:'#f4efe9',wine:'#f7f1f1'};
   const bgColor=captureBg[theme]||'#ecedf8';
 
   // 워터마크 합성
@@ -2277,7 +2312,7 @@ function closeModal(){document.getElementById('modal-ov')?.remove();}
 
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('/sw.js?20261231193000').then(reg=>{
+    navigator.serviceWorker.register('/sw.js?20261231200000').then(reg=>{
       console.log('[App] SW registered');
       if(reg.waiting) reg.waiting.postMessage({type:'SKIP_WAITING'});
       reg.addEventListener('updatefound',()=>{
